@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__/
+# Nie Daten in dieses oeffentliche Repository
+shop.json
+finanzen.json
+plan.json
+hinoko-sicherung-*.json

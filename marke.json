@@ -1,0 +1,109 @@
+{
+  "name": "hinoko®",
+  "slogan": "Dein Funke, dein Moment",
+  "handle": "@hinoko.coffee",
+  "bio": [
+    "Specialty Coffee aus Wuppertal",
+    "Ein Blend für jede Jahreszeit",
+    "hinoko.coffee"
+  ],
+  "akzent": "#E8503A",
+  "ziel28": 10,
+  "vorname": "Jamie",
+  "tage": [
+    1,
+    3,
+    6
+  ],
+  "saisons": [
+    {
+      "name": "Winterruhe",
+      "zeit": "Winter",
+      "farbe": "#5B83BB",
+      "monate": [
+        12,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "Blütezeit",
+      "zeit": "Frühling",
+      "farbe": "#EFADAF",
+      "monate": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "name": "Sonnenglanz",
+      "zeit": "Sommer",
+      "farbe": "#E8A36E",
+      "monate": [
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "name": "Goldstaub",
+      "zeit": "Herbst",
+      "farbe": "#C1623F",
+      "monate": [
+        9,
+        10,
+        11
+      ]
+    }
+  ],
+  "hinweise": [
+    {
+      "muster": "\\b(wir|uns|unser\\w*)\\b",
+      "text": "hinoko spricht in der Ich-Form, nicht als „wir“."
+    },
+    {
+      "muster": "nachhaltig|\\bfair(e|er|es|en|em)?\\b",
+      "text": "„Nachhaltig“ und „fair“ nur mit konkreter Erklärung, zum Beispiel plastikfreier Versand."
+    },
+    {
+      "muster": "\\b(ich|selbst) röste|(meine|eigene|unsere)[rn]? Rösterei|\\bals Röster\\b",
+      "text": "Geröstet wird in der Rösterei Rigano, nicht von dir selbst."
+    },
+    {
+      "muster": "Sommerglanz|Winterrr+uhe",
+      "text": "Blendname prüfen: Goldstaub, Winterruhe, Blütezeit, Sonnenglanz."
+    },
+    {
+      "muster": "japanische[rn]? (Kaffee|Bohnen)|(Kaffee|Bohnen) aus Japan",
+      "text": "Japanisch ist die Gestaltung, nicht der Kaffee."
+    }
+  ],
+  "plattformen": [
+    "ig"
+  ],
+  "saeulen": [
+    {
+      "k": "ma",
+      "name": "Marke",
+      "farbe": "#EA9770"
+    },
+    {
+      "k": "pr",
+      "name": "Prozess",
+      "farbe": "#D3E5F4"
+    },
+    {
+      "k": "la",
+      "name": "Launch",
+      "farbe": "#EFADAF"
+    }
+  ],
+  "konten": {
+    "ig": {
+      "name": "@hinoko.coffee",
+      "link": "https://www.instagram.com/hinoko.coffee/",
+      "status": "bereit"
+    }
+  }
+}

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#160b03">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="hinoko">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Postzentrale</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="glas.css">
+<link rel="stylesheet" href="zahlen.css">
+<link rel="stylesheet" href="marke.css">
+<link rel="stylesheet" href="mobil.css">
+</head>
+<body>
+<div class="raum" aria-hidden="true"><i></i><i></i></div>
+<div class="huelle">
+  <aside class="seite" id="seitenleiste">
+    <a class="marke" href="#/uebersicht">
+      <span class="sonne" aria-hidden="true"></span>
+      <span><b>Postzentrale</b><small id="markeSlogan"></small></span>
+    </a>
+    <button class="knopf gross" data-akt="neu">+ Neuer Beitrag</button>
+    <nav id="nav" aria-label="Bereiche"></nav>
+    <div class="seite-fuss" id="seiteFuss"></div>
+  </aside>
+
+  <div class="buehne">
+    <header class="oben">
+      <button class="rund nur-schmal" data-akt="menue" title="Menü">☰</button>
+      <div class="oben-titel" id="obenTitel"></div>
+      <label class="g-suche">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4"/></svg>
+        <input type="search" id="suche" placeholder="Titel oder Nummer suchen" aria-label="Suchen">
+      </label>
+      <span class="gespeichert" id="gespeichertOben"></span>
+      <button type="button" class="g-rund" id="gGlocke" data-akt="gBraucht" aria-label="Aufgaben" title="Das braucht dich" style="border:0;color:inherit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/></svg><em></em></button>
+      <div class="g-ich"><span id="ichKurz"></span><div><b id="ichName"></b><small id="ichHandle"></small></div></div>
+    </header>
+    <main id="inhalt"><p class="lade">Einen Moment …</p></main>
+  </div>
+</div>
+
+<nav class="m-leiste" id="leiste" aria-label="Hauptbereiche"></nav>
+
+<!-- Editor für einen Beitrag -->
+<div class="editor" id="editor" hidden>
+  <div class="ed-kopf">
+    <button class="rund" data-akt="edZu" title="Schließen (Esc)">✕</button>
+    <button class="rund" data-akt="edBlatt" data-r="-1" title="Vorheriger Beitrag (Pfeil links)">‹</button>
+    <div class="ed-titel">
+      <span class="ed-nr" id="edNr"></span>
+      <h2 id="edTitel"></h2>
+      <span class="ed-unter" id="edUnter"></span>
+    </div>
+    <button class="rund" data-akt="edBlatt" data-r="1" title="Nächster Beitrag (Pfeil rechts)">›</button>
+    <span class="gespeichert" id="gespeichert"></span>
+    <button class="knopf" data-akt="posten" id="edPosten">Posten …</button>
+  </div>
+  <div class="ed-koerper">
+    <section class="spalte s-video">
+      <div class="handy" id="handy">
+        <video id="film" controls playsinline preload="metadata"></video>
+        <div class="handy-bild" id="handyBild" hidden></div>
+        <div class="app-schicht" id="appSchicht" hidden></div>
+      </div>
+      <label class="schalter klein-s"><input type="checkbox" id="schichtAn">So sieht es in der App aus</label>
+      <div class="hooks" id="hooks"></div>
+      <p class="hooktext" id="hooktext"></p>
+      <p class="klein" id="filminfo"></p>
+      <div id="medienFrei"></div>
+    </section>
+
+    <section class="spalte s-text">
+      <div class="tabs" id="tabs"></div>
+      <div id="textfeld"></div>
+      <div id="plOpt"></div>
+      <details class="vorschlaege" id="vsBox" open>
+        <summary>Vorschläge für die Caption</summary>
+        <div id="vorschlaege"></div>
+      </details>
+    </section>
+
+    <section class="spalte s-seite">
+      <h3>Titelbild</h3>
+      <div class="cover-jetzt">
+        <div class="cover-gross" id="coverGross"></div>
+        <div class="cover-profil">
+          <div class="profil" id="coverProfil"></div>
+          <span class="klein">So im Profil</span>
+        </div>
+      </div>
+      <div class="cover-liste" id="coverListe"></div>
+      <div class="reihe">
+        <label class="knopf leise">Bild hochladen<input type="file" id="coverDatei" accept="image/*" hidden></label>
+        <button class="knopf leise" data-akt="coverFrame" title="Nimmt das Bild, bei dem das Video gerade steht">Videobild nehmen</button>
+      </div>
+
+      <h3>Termin</h3>
+      <div class="reihe">
+        <input type="date" id="datum" aria-label="Datum">
+        <input type="time" id="zeit" aria-label="Uhrzeit">
+        <button class="link" data-akt="terminWeg" id="terminWeg">Termin entfernen</button>
+        <button class="link" data-akt="inKalender" id="inKalender">In meinen Kalender</button>
+      </div>
+      <p class="klein" id="terminHinweis"></p>
+
+      <h3>Datei zum Hochladen</h3>
+      <select id="datei" aria-label="Datei zum Hochladen"></select>
+      <button class="link" data-akt="dateiZeigen" id="dateiZeigen">Datei teilen oder sichern</button>
+
+      <h3>Bereit?</h3>
+      <ul class="check" id="check"></ul>
+      <button class="knopf gross" data-akt="bereit" id="btnBereit"></button>
+
+      <h3>Gepostet</h3>
+      <div class="gepostet" id="gepostet"></div>
+
+      <details class="klapp" id="zahlenBox">
+        <summary>Zahlen eintragen</summary>
+        <div id="zahlen"></div>
+      </details>
+
+      <h3>Notiz</h3>
+      <textarea id="notiz" rows="3" placeholder="Nur für dich"></textarea>
+
+      <details class="klapp">
+        <summary>Verlauf</summary>
+        <ul class="verlauf" id="verlauf"></ul>
+      </details>
+      <div id="freiFuss"></div>
+    </section>
+  </div>
+</div>
+
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" hidden></div>
+
+<script src="js/speicher.js"></script>
+<script src="js/abgleich.js"></script>
+<script src="js/kern.js"></script>
+<script src="js/seiten.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/mehr.js"></script>
+<script src="js/zahlen.js"></script>
+<script src="js/finanzen.js"></script>
+<script src="js/glas.js"></script>
+<script src="js/mobil.js"></script>
+<script src="js/start.js"></script>
+</body>
+</html>

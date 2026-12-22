@@ -1,0 +1,35 @@
+/* hinoko: Tiefbraun, Creme, Funke. Ueberschriften in Playfair Display. */
+@font-face{font-family:"Playfair Display";src:url("fonts/playfair.woff2") format("woff2");font-weight:400 900;font-display:swap}
+:root{--ink:#110800;--schwarz:#110800;--weiss:#FFFFF9;--rot:#F5C46B;--fr:#E8A36E;--glas-fenster:rgba(70,50,36,.5);--glas-dunkel:rgba(17,8,0,.5);--glas-voll:rgba(43,28,17,.97)}
+html{background:#110800}
+.raum{background:linear-gradient(150deg,#3a2414 0%,#211206 45%,#110800 100%)}
+.raum::after{background:radial-gradient(60% 55% at 18% 8%,color-mix(in srgb,var(--saison,#C1623F) 34%,transparent),transparent 70%),linear-gradient(180deg,rgba(17,8,0,.1),rgba(17,8,0,.4))}
+.seite{background:rgba(80,56,40,.34)}
+option,optgroup{background:#2b1c11}
+.sonne,.ig-kopf .bild{background:#A0220D;box-shadow:none}
+h1,h2,.marke b{font-family:"Playfair Display",Georgia,serif!important;font-weight:500!important;letter-spacing:0!important}
+#nav .zahl-k.rot{background:#F5C46B}
+.g-pille{font-family:"Urbanist",sans-serif}
+.u-gross,.g-gross,.ed-titel h2{text-transform:none!important}
+.sonne,.ig-kopf .bild{background:url("icon.png") center/cover!important;box-shadow:0 0 0 1px rgba(255,255,249,.22)!important}
+.g-pille.saison{border-color:var(--saison);background:color-mix(in srgb,var(--saison) 24%,transparent);color:#FFFFF9}
+/* ruhiger: flache Flaechen statt Glasrahmen */
+.raum{background:#160b03}
+.seite,.oben{background:rgba(255,255,249,.05);box-shadow:none}
+.oben{background:rgba(35,22,12,.88)}
+.g-kopf{background:none;box-shadow:none;padding:14px 6px 6px;align-items:center}
+.g-vor .puls{display:none}
+h1.g-gross{font-size:44px}
+.kasten,.gk:not(.hell),.u-glas,.u-buehne{background:rgba(255,255,249,.06);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.u-glas.dunkel{background:rgba(0,0,0,.2);box-shadow:none}
+#nav a.an{background:rgba(255,255,249,.12);box-shadow:none}
+.seite>.knopf.gross{box-shadow:none}
+.g-pille::before,.g-pille::after{display:none}
+.raum i.an{opacity:.22}
+.u-buehne::before{display:none}
+#inhalt h3,#inhalt b,#uTitel,.gk .top b{text-transform:none!important}
+.u-glas:has(#uBlase) .u-blase{background:rgba(255,255,249,.12);color:#FFFFF9}
+.u-glas[href="#/konten"]{display:none}
+.u-glas[href="#/konten"]+.u-glas{grid-column:1/-1}
+.editor{background:linear-gradient(150deg,#3a2414 0%,#211206 45%,#110800 100%)}
+.editor::before{background:radial-gradient(60% 55% at 18% 8%,rgba(234,151,112,.14),transparent 70%)}

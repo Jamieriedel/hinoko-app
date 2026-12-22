@@ -1,0 +1,21 @@
+{
+  "name": "hinoko Postzentrale",
+  "short_name": "hinoko",
+  "description": "Beiträge planen, Zahlen und Ziele im Blick",
+  "lang": "de",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#160b03",
+  "theme_color": "#160b03",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maske.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Idee festhalten", "url": "./?neu=idee", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Ausgabe eintragen", "url": "./?neu=ausgabe", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}
