@@ -26,7 +26,7 @@ function schliesse(vonRoute) {
   ($(`#inhalt [data-id="${id}"]`) || (edVorher?.isConnected ? edVorher : null))?.focus?.({ preventScroll: true });
 }
 function blaettern(r) {
-  const l = S.seite === 'beitraege' ? gefiltert() : S.videos.filter(v => v.plan.datum).sort(nachTermin), i = l.findIndex(v => v.id === S.offen);
+  const l = S.seite === 'beitraege' ? gefiltert().filter(v => !S.igNur.includes(v)) : S.videos.filter(v => v.plan.datum).sort(nachTermin), i = l.findIndex(v => v.id === S.offen);
   if (i >= 0 && l[i + r]) oeffne(l[i + r].id);
 }
 AKT.edZu = () => schliesse();
@@ -72,9 +72,10 @@ function zaehle(v) {
 function renderSeite(v) {
   const st = stand(v), p = pruefe(v), ok = p.every(x => x.ok), post = st === 'gepostet';
   $('#edStand').innerHTML = `<h3>${standPille(v)}</h3>${post ? `<p class="ruhig">Seit ${v.plan.datum ? wann(v) : 'heute'} online.</p>
+      ${v.ig ? `<ul class="check zahl">${ZAHLEN.map(([n, t]) => `<li><b>${fmtZahl(summe(v, n))}</b> ${t}</li>`).join('')}</ul>${/^https:\/\//.test(v.ig.link || '') ? `<a class="link" href="${esc(v.ig.link)}" target="_blank" rel="noopener">Beitrag ansehen</a>` : ''}` : `
       <div class="reihe"><button class="knopf ${hatZahlen(v) ? 'leise' : ''}" data-akt="zahlenEin" data-id="${v.id}">${hatZahlen(v) ? `${fmtZahl(summe(v, 'aufrufe'))} Aufrufe, ändern` : 'Zahlen eintragen'}</button></div>
       <label class="m-feld">Link zum Beitrag<input type="url" id="link" value="${esc(v.plan.links.ig || '')}" placeholder="https://"></label>${v.plan.links.ig ? `<a class="link" href="${esc(/^https:\/\//.test(v.plan.links.ig) ? v.plan.links.ig : '#')}" target="_blank" rel="noopener">Beitrag ansehen</a>` : ''}
-      <button class="link" data-akt="dochNicht">Doch nicht gepostet</button>`
+      <button class="link" data-akt="dochNicht">Doch nicht gepostet</button>`}`
     : `<ul class="check">${p.map(x => `<li class="${x.ok ? 'ok' : ''}">${esc(x.text)}</li>`).join('')}</ul>${v.plan.bereit && ok ? '<button class="link" data-akt="bereit">Freigabe zurücknehmen</button>' : `<button class="knopf breit" data-akt="bereit" ${ok ? '' : 'disabled'}>Freigeben</button>`}
       <button class="link" data-akt="schonGepostet">Ist schon gepostet</button>`}`;
   $('#edPosten').hidden = post; $('#edPosten').classList.toggle('leise', !ok);

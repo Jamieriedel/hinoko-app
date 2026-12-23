@@ -26,6 +26,7 @@ button,a,label,[data-akt]{-webkit-tap-highlight-color:transparent;touch-action:m
 :focus:not(:focus-visible){outline:0}
 svg:not([width]){fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px;flex:none}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+label.knopf>input[type=file]{left:50%;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}
 .m-feld input[type=file]{position:static;width:100%;height:auto;opacity:1;pointer-events:auto;padding:12px 14px}
 .m-feld input[type=file]::file-selector-button{border:0;border-radius:99px;background:var(--heller);color:inherit;font:inherit;font-weight:600;padding:5px 12px;margin-right:12px}
 .lade{padding:30vh 0;text-align:center;color:var(--leise)}
@@ -153,7 +154,7 @@ select.chip{border:0;-webkit-appearance:none;appearance:none;padding-right:34px;
 .kal .tag{position:relative;min-height:112px;border-radius:16px;background:rgba(255,255,249,.045);padding:6px;display:flex;flex-direction:column;gap:5px}
 .kal .n{font-size:13.5px;font-weight:600;color:var(--grau);width:26px;line-height:26px;text-align:center;border-radius:50%}
 .heute>.n{background:var(--funke);color:var(--tief)!important}
-.fremd,.war{background:rgba(255,255,249,.02)!important}.fremd .n,.war .n{color:var(--leise)}.fremd .kalk{opacity:.8}
+.fremd,.war{background:rgba(255,255,249,.02)!important}.fremd .n,.war .n{color:var(--leise)}
 .kal .frei{background:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,249,.16)}
 .tag.ziel{box-shadow:inset 0 0 0 2px var(--funke)}
 .tag-plus{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--leise);border-radius:16px;opacity:0;transition:opacity .15s}.tag-plus:hover,.tag-plus:focus-visible{opacity:1}

@@ -11,6 +11,10 @@ const ICON = {
   auswertung: 'M5 20V10M11 20V4M17 20v-7M2 20h20',
   zahlen: 'M3 17l6-6 4 4 8-9M15 6h6v6',
   finanzen: 'M4 7h16v12H4zM4 7l11-3v3M16 13h.01',
+  buchungen: 'M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2zM9 9h6M9 13h6',
+  plan: 'M4 20V4M4 20h16M8 16l4-4 3 2 5-7',
+  euer: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',
+  klammer: 'M19 11l-7.5 7.5a4.5 4.5 0 01-6.4-6.4L13 4.3a3 3 0 014.2 4.2l-7.6 7.6a1.4 1.4 0 01-2-2L14 7.6',
   ziele: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 16a4 4 0 100-8 4 4 0 000 8zM12 12h.01',
   einstellungen: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 104 0 2 2 0 00-4 0zM6 17a2 2 0 104 0 2 2 0 00-4 0z',
   Reel: 'M4 4h16v16H4zM10 9l5 3-5 3z', Karussell: 'M4 7h12v13H4zM8 4h12v13', Bild: 'M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4', Story: 'M7 3h10v18H7z',
@@ -18,22 +22,22 @@ const ICON = {
 };
 const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 const NAV = [['uebersicht', 'Start'], ['', 'Planen'], ['beitraege', 'Beiträge'], ['kalender', 'Kalender'], ['raster', 'Profil'],
-  ['', 'Zahlen'], ['zahlen', 'Shop'], ['auswertung', 'Instagram'], ['finanzen', 'Finanzen'], ['ziele', 'Ziele'], ['', ''], ['einstellungen', 'Einstellungen']];
+  ['', 'Zahlen'], ['zahlen', 'Shop'], ['auswertung', 'Instagram'], ['ziele', 'Ziele'], ['', 'Finanzen'], ['finanzen', 'Übersicht'], ['buchungen', 'Buchungen'], ['plan', 'Finanzplan'], ['euer', 'EÜR'], ['', ''], ['einstellungen', 'Einstellungen']];
 /* Auf dem Handy stehen zusammengehörige Seiten als Reiter nebeneinander */
-const BEREICHE = [['Beiträge', [['beitraege', 'Liste'], ['kalender', 'Kalender'], ['raster', 'Profil']]], ['Zahlen', [['zahlen', 'Shop'], ['auswertung', 'Instagram'], ['finanzen', 'Finanzen'], ['ziele', 'Ziele']]]];
+const BEREICHE = [['Beiträge', [['beitraege', 'Liste'], ['kalender', 'Kalender'], ['raster', 'Profil']]], ['Zahlen', [['zahlen', 'Shop'], ['auswertung', 'Instagram'], ['ziele', 'Ziele']]], ['Finanzen', [['finanzen', 'Übersicht'], ['buchungen', 'Buchungen'], ['plan', 'Plan'], ['euer', 'EÜR']]]];
 const bereich = seite => BEREICHE.find(([, l]) => l.some(([k]) => k === seite));
 
 function renderNav() {
-  const f = S.videos.filter(v => stand(v) === 'faellig').length;
+  const f = S.videos.filter(v => stand(v) === 'faellig').length, o = offeneBelege().length;
   $('#nav').innerHTML = NAV.filter(([k]) => !k || navDa(k)).map(([k, t]) => k
-    ? `<a href="#/${k}" ${S.seite === k ? 'class="an" aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${k === 'beitraege' && f ? `<em title="überfällig">${f}</em>` : ''}</a>`
+    ? `<a href="#/${k}" ${S.seite === k ? 'class="an" aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${k === 'beitraege' && f ? `<em title="überfällig">${f}</em>` : k === 'buchungen' && o ? `<em title="Rechnungen ohne Buchung">${o}</em>` : ''}</a>`
     : `<div class="nav-t">${t}</div>`).join('');
   $('#seiteFuss').innerHTML = `<span data-ab="${AB.zustand}">${abText()}</span>`;
   const b = bereich(S.seite);
-  $('#leiste').innerHTML = [['uebersicht', 'Start'], ['beitraege', 'Beiträge'], ['+'], [navDa('zahlen') ? 'zahlen' : 'auswertung', 'Zahlen'], ['einstellungen', 'Einstellungen']].map(([k, t]) => {
+  $('#leiste').innerHTML = [['uebersicht', 'Start'], ['beitraege', 'Beiträge'], ['+'], [navDa('zahlen') ? 'zahlen' : 'auswertung', 'Zahlen'], ['finanzen', 'Finanzen']].map(([k, t]) => {
     if (k === '+') return `<button class="l-plus" data-akt="schnell" aria-label="Neu anlegen">${icon('plus')}</button>`;
     const an = k === S.seite || (b && b[0] === t);
-    return `<button data-akt="leiste" data-k="${k}" ${an ? 'class="an" aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${k === 'beitraege' && f ? `<em>${f}</em>` : ''}</button>`;
+    return `<button data-akt="leiste" data-k="${k}" ${an ? 'class="an" aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${k === 'beitraege' && f ? `<em>${f}</em>` : k === 'finanzen' && o ? `<em>${o}</em>` : ''}</button>`;
   }).join('');
 }
 AKT.leiste = z => { if (S.seite === z.dataset.k) window.scrollTo({ top: 0, behavior: 'smooth' }); else location.hash = '#/' + z.dataset.k; };
@@ -57,13 +61,13 @@ function render() {
 
 /* ---------- gemeinsame Bausteine ---------- */
 
-const bild = (v, klasse = '') => `<span class="bild ${klasse} ${thumb(v.plan.cover) ? '' : 'ohne'}" ${bg(v.plan.cover)}>${thumb(v.plan.cover) ? '' : icon(v.art)}</span>`;
+const bild = (v, klasse = '') => `<span class="bild ${klasse} ${thumb(cover(v)) ? '' : 'ohne'}" ${bg(cover(v))}>${thumb(cover(v)) ? '' : icon(v.art)}</span>`;
 const saeule = v => v.saeule === 'fr' ? '' : `<i class="punkt" style="background:var(--${v.saeule})"></i>${esc(SAEULEN[v.saeule])}`;
 const wann = v => v.plan.datum ? `${fmtTag.format(tag(v.plan.datum))}${v.plan.zeit ? ' · ' + v.plan.zeit : ''}` : 'Ohne Termin';
 const standPille = v => `<span class="stand ${stand(v)}">${STAND[stand(v)]}</span>`;
 function zeile(v) {
   const st = stand(v), f = fehlt(v).filter(x => x !== 'Termin'), an = S.wahl.has(v.id);
-  const rest = st === 'gepostet' ? (hatZahlen(v) ? `${fmtZahl(summe(v, 'aufrufe'))} Aufrufe` : 'Zahlen fehlen') : f.length ? `Fehlt: ${f.join(', ')}` : st === 'entwurf' ? 'Alles da' : '';
+  const rest = st === 'gepostet' ? (summe(v, 'aufrufe') ? `${fmtZahl(summe(v, 'aufrufe'))} Aufrufe` : hatZahlen(v) || S.insta ? '' : 'Zahlen fehlen') : f.length ? `Fehlt: ${f.join(', ')}` : st === 'entwurf' ? 'Alles da' : '';
   return `<div class="z ${an ? 'gewaehlt' : ''}" data-akt="${S.wahlAn ? 'waehl' : 'auf'}" data-id="${v.id}" tabindex="0" role="${S.wahlAn ? 'checkbox' : 'button'}" ${S.wahlAn ? `aria-checked="${an}"` : ''} aria-label="${esc(v.titel)}">
     ${S.wahlAn ? '<i class="haken"></i>' : ''}${bild(v)}<div class="z-t"><b>${esc(v.titel)}</b><span>${esc(v.art)}${v.saeule === 'fr' ? '' : ' · ' + saeule(v)}</span></div>
     <div class="z-d"><span>${wann(v)}</span>${v.plan.datum ? `<small>${relTag(v.plan.datum)}</small>` : ''}</div><div class="z-s">${standPille(v)}${rest ? `<small>${esc(rest)}</small>` : ''}</div></div>`;
@@ -73,7 +77,7 @@ function zeile(v) {
 
 const offeneMitTermin = () => S.videos.filter(v => v.plan.datum && !hatGepostet(v)).sort(nachTermin);
 const ideen = () => S.videos.filter(v => !v.plan.datum && !hatGepostet(v)).sort((a, b) => b.nr - a.nr);
-const in28 = () => { const ab = iso(plusTage(new Date(), -27)); return S.videos.filter(v => hatGepostet(v) && gepostetAm(v) >= ab); };
+const in28 = () => { const ab = iso(plusTage(new Date(), -27)); return alleBeitraege().filter(v => hatGepostet(v) && gepostetAm(v) >= ab); };
 /* Sendetage der nächsten zwei Wochen, an denen noch nichts geplant ist */
 function freieTage() {
   const belegt = new Set(S.videos.map(v => v.plan.datum)), aus = [];
@@ -90,16 +94,17 @@ function brauchtDich(ohne) {
     else if (v.plan.datum <= in7 && f.length) aus.push({ titel: v.titel, text: `${gross(relTag(v.plan.datum))}. Fehlt noch: ${f.join(', ')}`, akt: 'auf', id: v.id, knopf: 'Öffnen' });
     else if (v.plan.datum <= in7 && st === 'entwurf') aus.push({ titel: v.titel, text: `${gross(relTag(v.plan.datum))}. Alles da, nur noch freigeben`, akt: 'sofortBereit', id: v.id, knopf: 'Freigeben' });
   }
-  S.videos.filter(v => hatGepostet(v) && !hatZahlen(v) && v.art !== 'Story' && v.plan.datum && abstand(v.plan.datum) <= -3 && abstand(v.plan.datum) > -45).sort(nachTermin)
+  if (offeneBelege().length) aus.push({ titel: mehrzahl(offeneBelege().length, 'Rechnung', 'Rechnungen'), text: 'Eingelesen, aber noch keiner Ausgabe zugeordnet', akt: 'geh', ziel: '#/buchungen', knopf: 'Zuordnen' });
+  if (!S.insta) S.videos.filter(v => hatGepostet(v) && !hatZahlen(v) && v.art !== 'Story' && v.plan.datum && abstand(v.plan.datum) <= -3 && abstand(v.plan.datum) > -45).sort(nachTermin)
     .forEach(v => aus.push({ titel: v.titel, text: 'Gepostet, aber noch ohne Zahlen', akt: 'zahlenEin', id: v.id, knopf: 'Eintragen' }));
   const frei = freieTage();
   if (S.videos.length && frei.length) aus.push({ titel: `${mehrzahl(frei.length, 'freier Sendetag', 'freie Sendetage')}`, text: frei.slice(0, 3).map(d => fmtTag.format(tag(d))).join(', ') + (frei.length > 3 ? ' …' : ''), akt: 'tagWahl', datum: frei[0], knopf: 'Füllen' });
   const f = S.konten.ig?.folger || [], letzter = f.length ? f.map(x => x.d).sort().pop() : '';
-  if (S.videos.some(hatGepostet) && (!letzter || abstand(letzter) < -30)) aus.push({ titel: 'Followerzahl', text: letzter ? `Zuletzt eingetragen am ${fmtKurz.format(tag(letzter))}` : 'Noch nie eingetragen', akt: 'follower', knopf: 'Eintragen' });
-  if (S.finanzen) { const a = fiListe('ausgaben')[0]?.d; if (a && abstand(a) < -40) aus.push({ titel: 'Ausgaben', text: `Seit dem ${fmtKurz.format(tag(a))} ist nichts erfasst`, akt: 'geh', ziel: '#/finanzen', knopf: 'Ansehen' }); }
+  if (!S.insta && S.videos.some(hatGepostet) && (!letzter || abstand(letzter) < -30)) aus.push({ titel: 'Followerzahl', text: letzter ? `Zuletzt eingetragen am ${fmtKurz.format(tag(letzter))}` : 'Noch nie eingetragen', akt: 'follower', knopf: 'Eintragen' });
+  const a = fiListe('ausgaben')[0]?.d; if (a && abstand(a) < -40) aus.push({ titel: 'Ausgaben', text: `Seit dem ${fmtKurz.format(tag(a))} ist nichts erfasst`, akt: 'geh', ziel: '#/buchungen', knopf: 'Nachtragen' });
   return aus;
 }
-const brZeile = b => `<li><div><b>${esc(b.titel)}</b><span>${esc(b.text)}</span></div><button class="knopf klein ${b.heiss ? '' : 'leise'}" data-akt="${b.akt}" ${b.id ? `data-id="${b.id}"` : ''} ${b.ziel ? `data-ziel="${b.ziel}"` : ''} ${b.datum ? `data-datum="${b.datum}"` : ''}>${b.knopf}</button></li>`;
+const brZeile = b => `<li><div><b>${esc(b.titel)}</b><span>${esc(b.text)}</span></div><button class="knopf klein ${b.heiss ? '' : 'leise'}" data-akt="${b.akt}" ${b.id ? `data-id="${b.id}"` : ''} ${b.k ? `data-k="${b.k}"` : ''} ${b.ziel ? `data-ziel="${b.ziel}"` : ''} ${b.datum ? `data-datum="${b.datum}"` : ''}>${b.knopf}</button></li>`;
 
 function stHeld(v) {
   if (!v) {
@@ -130,17 +135,20 @@ function stTage() {
 }
 function stZahlen() {
   const n = in28().length, soll = MARKE.ziel28 || 12, aus = [];
-  if (S.shop && S.finanzen) {
-    const z = naechstesZiel(), b = beutelSchnitt(), m = shopMonate().pop();
-    aus.push(['#/ziele', 'Beutel im Monat', komma(b, Number.isInteger(b) ? 0 : 1), `Ziel ${z.beutel} bis Ende ${mLang(z.bis)}`, b / z.beutel]);
+  const l = buchungen(), j = heute().slice(0, 4);
+  if (S.shop) {
+    const z = navDa('ziele') && naechstesZiel(), b = beutelSchnitt(), m = shopMonate().pop();
+    if (z) aus.push(['#/ziele', 'Beutel im Monat', komma(b, Number.isInteger(b) ? 0 : 1), `Ziel ${z.beutel} bis Ende ${mLang(z.bis)}`, b / z.beutel]);
     aus.push(['#/zahlen', `Umsatz im ${mLang(m.m).split(' ')[0]}`, eur(m.umsatz || 0), `${mehrzahl(m.bestellungen || 0, 'Bestellung', 'Bestellungen')}, Stand ${fmtKurz.format(tag(shopStand(m.m)))}`]);
   }
+  if (l.length) { const e = l.filter(x => x.d.startsWith(j)).reduce((a, x) => a + (x.art === 'ein' ? 1 : -1) * wert(x), 0); aus.push(['#/finanzen', `Ergebnis ${j}`, plusMinus(e), 'Einnahmen minus erfasste Ausgaben']); }
   aus.push(['#/auswertung', 'Beiträge in 28 Tagen', n, `Ziel ${soll}`, n / soll]);
   return aus.map(([u, t, w, s, p]) => `<a class="sh-karte" href="${u}"><span class="sh-label">${t}</span><strong>${w}</strong>${p === undefined ? '' : `<span class="sh-spur"><i style="width:${Math.min(100, p * 100)}%"></i></span>`}<span class="sh-neben">${s}</span></a>`).join('');
 }
 SEITEN.uebersicht = {
   get titel() { return `${gruss()}${MARKE.vorname ? ', ' + MARKE.vorname : ''}`; }, kurz: 'Start',
   unter: () => `${fmtLang.format(new Date())}${MARKE.saison ? `<span class="saison">${esc(MARKE.saison.name)}</span>` : ''}`,
+  rechts: () => `<a class="rund nur-schmal zahnrad" href="#/einstellungen" aria-label="Einstellungen">${icon('einstellungen')}</a>`,
   render() {
     const v = offeneMitTermin()[0], br = brauchtDich(v), l = ideen(), n = S.alleAufgaben ? 99 : 4;
     return `<div class="st">
@@ -181,7 +189,7 @@ const GRUPPEN = [['faellig', 'Überfällig'], ['plan', 'Geplant'], ['ohne', 'Ohn
 const gruppe = v => hatGepostet(v) ? 'weg' : stand(v) === 'faellig' ? 'faellig' : v.plan.datum ? 'plan' : 'ohne';
 function gefiltert(stufe = S.fStand) {
   const s = S.suche.trim().toLowerCase();
-  const l = S.videos.filter(v => (stufe === 'alle' || gruppe(v) === stufe) && (!S.fSaeule || v.saeule === S.fSaeule) && (!s || `${v.titel} ${v.art} ${caption(v)} ${v.plan.notiz || ''}`.toLowerCase().includes(s)));
+  const l = alleBeitraege().filter(v => (stufe === 'alle' || gruppe(v) === stufe) && (!S.fSaeule || v.saeule === S.fSaeule) && (!s || `${v.titel} ${v.art} ${caption(v)} ${v.plan.notiz || ''}`.toLowerCase().includes(s)));
   const rang = v => GRUPPEN.findIndex(([k]) => k === gruppe(v));
   return l.sort((a, b) => rang(a) - rang(b) || (gruppe(a) === 'weg' ? nachTermin(b, a) : gruppe(a) === 'ohne' ? b.nr - a.nr : nachTermin(a, b)));
 }
@@ -195,7 +203,7 @@ SEITEN.beitraege = {
   rechts: () => S.videos.length ? `<button class="knopf leise" data-akt="wahlAn">${S.wahlAn ? 'Fertig' : 'Auswählen'}</button>` : '',
   render() {
     const n = k => gefiltert(k).length, da = Object.entries(SAEULEN).filter(([k]) => S.videos.some(v => v.saeule === k));
-    return `${S.videos.length ? `<div class="werkzeug"><label class="suche">${icon('lupe')}<input type="search" data-ein="suche" value="${esc(S.suche)}" placeholder="Suchen" aria-label="Beiträge suchen"></label>
+    return `${alleBeitraege().length ? `<div class="werkzeug"><label class="suche">${icon('lupe')}<input type="search" data-ein="suche" value="${esc(S.suche)}" placeholder="Suchen" aria-label="Beiträge suchen"></label>
         <div class="chips">${[['alle', 'Alle'], ...GRUPPEN].filter(([k]) => k === 'alle' || S.fStand === k || n(k)).map(([k, t]) => `<button class="chip ${S.fStand === k ? 'an' : ''}" aria-pressed="${S.fStand === k}" data-akt="fStand" data-stand="${k}">${t}</button>`).join('')}
         ${da.length > 1 ? `<select class="chip ${S.fSaeule ? 'an' : ''}" data-wechsel="fSaeule" aria-label="Nach Säule filtern"><option value="">Alle Säulen</option>${da.map(([k, t]) => `<option value="${k}" ${S.fSaeule === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}</div></div>` : ''}
       <div id="bListe">${beitragsListe()}</div>
@@ -225,7 +233,7 @@ AKT.sammelTerminWeg = async () => {
 
 const kalKarte = v => `<button class="kalk ${stand(v)}" draggable="${!hatGepostet(v)}" data-akt="auf" data-id="${v.id}" aria-label="${esc(v.titel)}, ${wann(v)}, ${STAND[stand(v)]}">${bild(v)}<span><b>${esc(v.titel)}</b><small>${v.plan.zeit || esc(v.art)}</small></span><i class="lage ${stand(v)}"></i></button>`;
 function kalTag(d, fremd) {
-  const k = iso(d), da = S.videos.filter(v => v.plan.datum === k).sort(nachTermin), frei = !da.length && k >= heute() && sendetage().includes(wtag(d));
+  const k = iso(d), da = alleBeitraege().filter(v => v.plan.datum === k).sort(nachTermin), frei = !da.length && k >= heute() && sendetage().includes(wtag(d));
   return `<div class="tag ${fremd ? 'fremd' : ''} ${k === heute() ? 'heute' : ''} ${k < heute() ? 'war' : ''} ${frei ? 'frei' : ''} ${da.length > 1 ? 'mehrere' : ''}" data-datum="${k}"><span class="n">${d.getDate()}</span>${da.map(kalKarte).join('')}${da.length || k < heute() ? '' : `<button class="tag-plus" data-akt="tagWahl" data-datum="${k}" aria-label="${fmtLang.format(d)}: Beitrag einplanen">${icon('plus')}</button>`}</div>`;
 }
 SEITEN.kalender = {
@@ -236,7 +244,7 @@ SEITEN.kalender = {
     const m = S.monat, start = montag(m), letzter = new Date(m.getFullYear(), m.getMonth() + 1, 0), wochen = Math.ceil((wtag(m) + letzter.getDate()) / 7), ohne = ideen();
     let zellen = WT.map(t => `<div class="wt">${t}</div>`).join('');
     for (let i = 0; i < wochen * 7; i++) { const d = plusTage(start, i); zellen += kalTag(d, d.getMonth() !== m.getMonth()); }
-    const imMonat = S.videos.filter(v => v.plan.datum?.startsWith(iso(m).slice(0, 7))).sort(nachTermin), jetzt = iso(m).slice(0, 7) === heute().slice(0, 7);
+    const imMonat = alleBeitraege().filter(v => v.plan.datum?.startsWith(iso(m).slice(0, 7))).sort(nachTermin), jetzt = iso(m).slice(0, 7) === heute().slice(0, 7);
     return `<div class="kal-kopf"><h2>${fmtMonat.format(m)}</h2>${jetzt ? '' : '<button class="knopf klein leise" data-akt="kalHeute">Heute</button>'}<button class="rund" data-akt="kalNav" data-r="-1" aria-label="Voriger Monat">${icon('links')}</button><button class="rund" data-akt="kalNav" data-r="1" aria-label="Nächster Monat">${icon('rechts')}</button></div>
       <div class="kal-wrap"><div class="kal">${zellen}</div>
       <section class="ablage tag" data-datum=""><h2>Ohne Termin</h2>${ohne.map(kalKarte).join('') || '<p class="ruhig">Alles hat einen Termin.</p>'}</section></div>
@@ -313,11 +321,11 @@ AKT.verteilen = async () => {
 SEITEN.raster = {
   titel: 'Profil',
   render() {
-    const l = S.videos.filter(v => v.art !== 'Story' && v.plan.pl.ig.opt.feed !== false && (v.plan.datum || S.rasterAlle)).sort((a, b) => !a.plan.datum - !b.plan.datum ? (!a.plan.datum ? -1 : 1) : a.plan.datum ? nachTermin(b, a) : b.nr - a.nr);
-    const k = S.konten.ig, f = k.folger[k.folger.length - 1], ohneTermin = S.videos.some(v => !v.plan.datum && v.art !== 'Story');
+    const l = alleBeitraege().filter(v => v.art !== 'Story' && v.plan.pl.ig.opt.feed !== false && (v.plan.datum || S.rasterAlle)).sort((a, b) => !a.plan.datum - !b.plan.datum ? (!a.plan.datum ? -1 : 1) : a.plan.datum ? nachTermin(b, a) : b.nr - a.nr);
+    const k = S.konten.ig, f = folgerListe().pop(), ohneTermin = S.videos.some(v => !v.plan.datum && v.art !== 'Story');
     return `<div class="profil"><div class="ig-kopf"><img src="icon-180.png" alt="" width="76" height="76"><div><b>${esc(k.name || MARKE.handle || '')}</b><div class="ig-zahlen"><span><b>${l.length}</b> Beiträge</span>${f ? `<span><b>${fmtZahl(f.n)}</b> Follower</span>` : ''}</div></div>
         <p><b>${esc(MARKE.name || '')}</b>${(MARKE.bio || []).map(z => `<br>${esc(z)}`).join('')}</p></div>
-      ${l.length ? `<div class="ig-gitter">${l.map(v => `<button class="ig-kachel ${hatGepostet(v) ? 'da' : ''} ${thumb(v.plan.cover) ? '' : 'ohne'}" data-akt="auf" data-id="${v.id}" ${bg(v.plan.cover)} aria-label="${esc(v.titel)}, ${wann(v)}">${thumb(v.plan.cover) ? '' : `<b>${esc(v.titel)}</b>`}${hatGepostet(v) ? '' : `<i>${v.plan.datum ? fmtKurz.format(tag(v.plan.datum)) : 'offen'}</i>`}</button>`).join('')}</div>` : '<div class="leer"><b>Noch leer</b><p>Beiträge mit Termin erscheinen hier so, wie sie später in deinem Profil stehen.</p></div>'}
+      ${l.length ? `<div class="ig-gitter">${l.map(v => `<button class="ig-kachel ${hatGepostet(v) ? 'da' : ''} ${thumb(cover(v)) ? '' : 'ohne'}" data-akt="auf" data-id="${v.id}" ${bg(cover(v))} aria-label="${esc(v.titel)}, ${wann(v)}">${thumb(cover(v)) ? '' : `<b>${esc(v.titel)}</b>`}${hatGepostet(v) ? '' : `<i>${v.plan.datum ? fmtKurz.format(tag(v.plan.datum)) : 'offen'}</i>`}</button>`).join('')}</div>` : '<div class="leer"><b>Noch leer</b><p>Beiträge mit Termin erscheinen hier so, wie sie später in deinem Profil stehen.</p></div>'}
       ${l.length ? '<p class="ruhig">So sieht dein Profil aus, wenn alles gepostet ist. Kacheln mit Datum kommen noch.</p>' : ''}
       ${ohneTermin ? `<label class="schalter"><input type="checkbox" data-wechsel="rasterAlle" ${S.rasterAlle ? 'checked' : ''}>Auch Entwürfe ohne Termin zeigen</label>` : ''}</div>`;
   },

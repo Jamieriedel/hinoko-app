@@ -111,7 +111,7 @@ const vorschau = p => { const d = PZ.dateien.get(p); return d?.klein ? adresse(p
 async function dateiInhalt(p) {
   if (PZ.inhalt.has(p)) return PZ.inhalt.get(p);
   const d = PZ.dateien.get(p), x = d && await dbTu('inhalt', 'readonly', s => s.get(p));
-  return x ? alsBlob(x, d.typ === 'film' ? d.mime || 'video/mp4' : 'image/jpeg') : null;
+  return x ? alsBlob(x, d.typ === 'film' ? d.mime || 'video/mp4' : d.typ === 'pdf' ? 'application/pdf' : 'image/jpeg') : null;
 }
 async function dateiAdresse(p) { if (PZ.urls.has(p)) return PZ.urls.get(p); const b = await dateiInhalt(p); return b ? adresse(p, b) : ''; }
 async function dateiSchreib({ blob, klein, ...d }) {
@@ -165,7 +165,12 @@ const saubererName = n => n.replace(/[^\w .,()\-äöüÄÖÜß]/g, '_').slice(-7
 const neuerPfad = (art, id, name) => `${art}/${id}/${Date.now().toString(36)}-${saubererName(name)}`;
 /* Legt eine Datei ab und trägt sie in den Plan ein, damit auch andere Geräte davon wissen. */
 async function dateiNeu(art, id, name, roh) {
-  let d;
+  let d; const extra = {};
+  if (roh.type === 'application/pdf' || /\.pdf$/i.test(name)) {
+    if (art !== 'beleg') throw new Error('PDF geht nur bei Rechnungen.');
+    d = { p: neuerPfad(art, id, name.replace(/\.[^.]+$/, '') + '.pdf'), typ: 'pdf', blob: roh, w: 0, h: 0, d: 0 };
+    try { const p = await pdfLesen(roh); Object.assign(d, { klein: p.klein, w: p.w, h: p.h }); extra.erk = erkenne(p.zeilen, name); } catch (e) { console.warn('PDF nicht lesbar', e?.message); }
+  } else
   if (/^video\//.test(roh.type) || /\.(mp4|mov)$/i.test(name)) {
     const url = URL.createObjectURL(roh); let v = {};
     try { v = await filmLaden(url); } catch { /* Maße bleiben leer, das Video lässt sich trotzdem teilen */ }
@@ -175,7 +180,8 @@ async function dateiNeu(art, id, name, roh) {
     const b = await bildAufbereiten(roh, art === 'beleg' ? 1800 : 2160);
     d = { p: neuerPfad(art, id, name.replace(/\.[^.]+$/, '') + '.jpg'), typ: 'bild', ...b, d: 0 };
   }
-  Object.assign(d, { id, art, name: saubererName(name), s: d.blob.size, m: Math.floor(Date.now() / 1000) });
+  if (art === 'beleg') extra.gr = roh.size;
+  Object.assign(d, extra, { id, art, name: saubererName(d.typ === 'bild' ? name.replace(/\.[^.]+$/, '') + '.jpg' : name), s: d.blob.size, m: Math.floor(Date.now() / 1000) });
   await dateiSchreib(d);
   const { blob, klein, p, ...meta } = d;
   await aenderePlan(plan => { plan.medien[p] = meta; });
@@ -201,7 +207,8 @@ async function holStand() {
   for (const v of videos) { if (v.plan.cover && !plan.medien[v.plan.cover]) v.plan.cover = ''; if (v.plan.datei && !plan.medien[v.plan.datei]) v.plan.datei = ''; }
   PZ.geladen = { videos: Object.fromEntries(videos.map(v => [v.id, klon(v.plan)])), einstellungen: klon(plan.einstellungen), konten: klon(plan.konten) };
   PZ.medien = plan.medien;
-  return { marke: klon(PZ.marke), shop: await kvLies('shop') || null, finanzen: await kvLies('finanzen') || null, eingang: await kvLies('eingang') || null, videos, einstellungen: plan.einstellungen, konten: plan.konten,
+  return { marke: klon(PZ.marke), shop: await kvLies('shop') || null, finanzen: await kvLies('finanzen') || null, eingang: await kvLies('eingang') || null, insta: await kvLies('instagram') || null, videos,
+    belege: Object.entries(plan.medien).filter(([, m]) => m.art === 'beleg').map(([p, m]) => ({ p, ...m, fern: !PZ.dateien.has(p) })).sort((a, b) => b.m - a.m), einstellungen: plan.einstellungen, konten: plan.konten,
     sicherungen: (await kvLies('sicherungen') || []).map(s => s.name) };
 }
 /* Die Oberfläche schickt immer ganze Einträge. Hat der Abgleich inzwischen etwas geändert, wird das hier nicht überschrieben. */

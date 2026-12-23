@@ -13,6 +13,7 @@ const WT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const S = {
   videos: [], einstellungen: {}, konten: {}, sicherungen: [], eingang: [], seite: 'uebersicht', suche: '',
   fStand: 'alle', fSaeule: '', wahlAn: false, wahl: new Set(), monat: null, offen: null, rasterAlle: false,
+  shop: null, insta: null, igNur: [], belege: [], finanzen: null,   // igNur: Beiträge bei Instagram, die hier nicht geplant waren
 };
 const SEITEN = {};          // name -> { titel, unter(), rechts(), render(), nach() }
 const AKT = {}, EIN = {};   // Klick-Aktionen und Eingaben, über data-akt / data-ein / data-wechsel
@@ -53,8 +54,9 @@ function ergaenze(v) {
   return v;
 }
 const termin = v => v.plan.datum ? new Date(`${v.plan.datum}T${v.plan.zeit || '18:00'}`) : null;
-const hatGepostet = v => !!v.plan.gepostet.ig;
-const gepostetAm = v => v.plan.datum || '';
+const hatGepostet = v => !!(v.plan.gepostet.ig || v.ig);
+const gepostetAm = v => v.ig?.d || v.plan.datum || '';
+const alleBeitraege = () => [...S.videos, ...S.igNur];
 function stand(v) {
   if (hatGepostet(v)) return 'gepostet';
   const t = termin(v);
@@ -79,8 +81,9 @@ function pruefe(v) {
 }
 const fehlt = v => pruefe(v).filter(p => !p.ok).map(p => p.kurz);
 const allesOk = v => !fehlt(v).length;
-const summe = (v, feld) => Number(v.plan.zahlen.ig?.[feld]) || 0;
-const hatZahlen = v => summe(v, 'aufrufe') > 0;
+/* Zahlen aus dem täglichen Abruf gehen vor, sonst gelten die eingetragenen */
+const summe = (v, feld) => Number((v.ig || v.plan.zahlen.ig)?.[feld]) || 0;
+const hatZahlen = v => !!v.ig || summe(v, 'aufrufe') > 0;
 const reaktionen = v => summe(v, 'likes') + summe(v, 'kommentare') + summe(v, 'geteilt') + summe(v, 'gespeichert');
 /* Markiert als gepostet. Ohne Termin oder mit einem Termin in der Zukunft gilt heute, beim Posten über den Assistenten immer. */
 function alsGepostet(v, ja, jetzt) {
@@ -154,13 +157,30 @@ async function neuLaden() {
   if (MARKE.saison) wurzel.setProperty('--saison', MARKE.saison.farbe);
   $('#markeSlogan').textContent = MARKE.slogan || '';
   S.shop = j.shop || null;
-  S.finanzen = j.finanzen || null;
+  S.finanzen = { ...FINANZ_LEER, ...(j.finanzen || {}) };
+  S.belege = j.belege || [];
+  S.insta = j.insta?.posts ? j.insta : null;
   S.videos = j.videos.map(ergaenze);
   S.einstellungen = { ...(MARKE.tage ? { tage: MARKE.tage } : {}), ...(j.einstellungen || {}) };
   S.eingang = (j.eingang?.vorschlaege || []).filter(x => x?.id && x.titel && !S.videos.some(v => v.id === eingangId(x)) && !(S.einstellungen.eingang?.weg || []).includes(x.id));
   S.sicherungen = j.sicherungen || [];
   S.konten = { ig: { folger: [], ...(MARKE.konten?.ig || {}), ...(j.konten?.ig || {}) } };
+  mischeInsta();
 }
+/* Beiträge aus dem Instagram-Abruf den geplanten zuordnen: über den Link, den Anfang der Caption oder, wenn schon als gepostet markiert, Tag und Format */
+function mischeInsta() {
+  S.igNur = []; if (!S.insta) return;
+  const kurz = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 50), link = t => String(t || '').match(/\/(?:p|reel|tv)\/([\w-]+)/)?.[1] || '', frei = new Set(S.videos);
+  const nimm = (p, test) => { const v = [...frei].find(test); if (v) { v.ig = p; frei.delete(v); } return !!v; };
+  let rest = [...S.insta.posts];
+  for (const test of [p => v => link(p.link) && link(v.plan.links.ig) === link(p.link), p => v => kurz(p.t).length > 14 && kurz(caption(v)) === kurz(p.t), p => v => v.plan.gepostet.ig && v.plan.datum === p.d && v.art === p.art]) rest = rest.filter(p => !nimm(p, test(p)));
+  S.igNur = rest.map(p => ergaenze({ id: 'ig:' + p.id, nr: 0, titel: (p.t || '').split('\n').find(z => z.trim())?.slice(0, 80) || `${p.art} vom ${fmtKurz.format(tag(p.d))}`, art: p.art, saeule: 'fr', filme: [], bilder: [], ig: p,
+    plan: { datum: p.d, zeit: p.z || '', caption: p.t || '', cover: p.bild ? 'ig/' + p.bild : '', links: { ig: p.link } } }));
+  for (const v of S.videos) if (v.ig && !v.plan.cover && v.ig.bild) v.igBild = 'ig/' + v.ig.bild;
+}
+/* Follower im Verlauf: abgerufen und von Hand eingetragen, je Tag ein Wert */
+const folgerListe = () => [...new Map([...S.konten.ig.folger, ...(S.insta?.verlauf || [])].map(x => [x.d, x])).values()].sort((a, b) => a.d.localeCompare(b.d));
+const cover = v => v.plan.cover || v.igBild || '';
 const eingangId = x => 'ei' + String(x.id).replace(/\W/g, '');
 const gruss = () => { const s = new Date().getHours(); return s < 5 ? 'Gute Nacht' : s < 11 ? 'Guten Morgen' : s < 18 ? 'Guten Tag' : 'Guten Abend'; };
 const sendetage = () => S.einstellungen.tage || [0, 1, 2, 3, 4, 5, 6];
@@ -186,7 +206,7 @@ const chipWahl = (name, werte, an) => `<div class="chipwahl" role="radiogroup">$
 
 /* ---------- Seitenwechsel ---------- */
 
-const navDa = k => k === 'zahlen' ? !!S.shop : ['finanzen', 'ziele'].includes(k) ? !!(S.shop && S.finanzen) : true;
+const navDa = k => k === 'zahlen' ? !!S.shop : k === 'ziele' ? !!(S.shop && S.finanzen.weg.length) : true;
 const ALT = { konten: 'auswertung', import: 'einstellungen' };   // frühere Adressen
 function route() {
   let [, seite, param] = location.hash.split('/');
@@ -216,5 +236,5 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('div[data-akt][tabindex]')) { e.preventDefault(); e.target.click(); }
 });
 
-AKT.auf = z => oeffne(z.dataset.id);
+AKT.auf = z => { const n = S.igNur.find(v => v.id === z.dataset.id); if (n) { if (/^https:\/\/(www\.)?instagram\.com\//.test(n.ig.link)) window.open(n.ig.link, '_blank', 'noopener'); } else oeffne(z.dataset.id); };
 AKT.geh = z => { location.hash = z.dataset.ziel; };

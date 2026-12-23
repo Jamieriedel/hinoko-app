@@ -17,7 +17,7 @@ function shopMonate() {
     const m = iso(d).slice(0, 7), e = eigen[m];
     const w = e && (!basis[m] || e.t >= S.shop.stand) ? { ...basis[m], ...e } : basis[m] || {};
     aus.push({ m, umsatz: w.umsatz ?? null, bestellungen: w.bestellungen ?? null, besuche: w.besuche ?? null, brutto: w.brutto ?? null, beutel: w.beutel ?? null,
-      beitraege: S.videos.filter(v => hatGepostet(v) && gepostetAm(v).startsWith(m)).length });
+      beitraege: alleBeitraege().filter(v => hatGepostet(v) && gepostetAm(v).startsWith(m)).length });
   }
   return aus;
 }

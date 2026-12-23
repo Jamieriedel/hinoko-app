@@ -1,6 +1,6 @@
 'use strict';
 /* POSTZENTRALE · Abgleich über ein privates GitHub-Repository.
-   plan.json: alles aus der App. bilder/: verkleinerte Bilder und Belege. shop.json, finanzen.json und eingang.json (vorbereitete Beiträge): werden nur gelesen.
+   plan.json: alles aus der App. bilder/: verkleinerte Bilder und Belege. shop.json, instagram.json, finanzen.json und eingang.json (vorbereitete Beiträge): werden nur gelesen.
    Videos bleiben auf dem Gerät. Der Zugangsschlüssel liegt nur in der Datenbank dieses Browsers und geht nur an api.github.com. */
 
 const AB = { cfg: null, laeuft: null, nochmal: false, zustand: 'aus', text: '', zeit: 0, uhr: 0 };
@@ -49,7 +49,7 @@ async function abgleich() {
   for (let versuch = 0; ; versuch++) {
     const wurzel = await ghListe(''), info = await kvLies('abgleich') || {};
     // Shop, Finanzen und vorbereitete Beiträge: nur lesen
-    for (const k of ['shop', 'finanzen', 'eingang']) {
+    for (const k of ['shop', 'finanzen', 'eingang', 'instagram']) {
       const sha = wurzel[k + '.json'];
       if (sha && sha !== info[k]) { await kvSchreib(k, JSON.parse(await ghText(k + '.json'))); info[k] = sha; fern = true; await kvSchreib('abgleich', info); }
     }
@@ -76,11 +76,11 @@ async function abgleich() {
   if (await bilderAbgleich()) { kanal?.postMessage(1); fernGeaendert(); }
 }
 async function bilderAbgleich() {
-  const plan = await liesPlan(), soll = Object.entries(plan.medien).filter(([, m]) => m.typ === 'bild');
+  const plan = await liesPlan(), soll = Object.entries(plan.medien).filter(([, m]) => m.typ !== 'film');
   // Dateien, die auf einem anderen Gerät entfernt wurden
-  let neu = false;
+  let neu = await instaBilder();
   const basis = await kvLies('basis');
-  for (const d of [...PZ.dateien.values()]) if (!plan.medien[d.p] && basis && !basis.medien?.[d.p] && Date.now() / 1000 - d.m > 60) { await dateiWeg(d.p); neu = true; }
+  for (const d of [...PZ.dateien.values()]) if (d.art !== 'ig' && !plan.medien[d.p] && basis && !basis.medien?.[d.p] && Date.now() / 1000 - d.m > 60) { await dateiWeg(d.p); neu = true; }
   if (!soll.length) return neu;
   const offen = soll.filter(([p]) => !PZ.dateien.has(p) || !PZ.dateien.get(p).oben);
   if (!offen.length) return neu;
@@ -90,9 +90,20 @@ async function bilderAbgleich() {
     if (d) { if (!dort[n]) { try { await ghSchreib('bilder/' + n, await blob64(await dateiInhalt(p)), null, 'Bild ergänzt'); } catch (e) { if (e.code !== 422) throw e; } } if (PZ.dateien.has(p)) await dateiSchreib({ ...d, oben: true }); }
     else if (dort[n]) {
       const roh = await (await gh('/contents/' + ghPfad('bilder/' + n), { headers: { Accept: 'application/vnd.github.raw+json' } })).blob();
-      const blob = new Blob([roh], { type: 'image/jpeg' });
-      await dateiSchreib({ ...m, p, blob, klein: (await bildAufbereiten(blob)).klein, oben: true }); neu = true;
+      const blob = new Blob([roh], { type: m.typ === 'pdf' ? 'application/pdf' : 'image/jpeg' });
+      await dateiSchreib({ ...m, p, blob, klein: m.typ === 'pdf' ? await pdfLesen(blob).then(x => x.klein, () => undefined) : (await bildAufbereiten(blob)).klein, oben: true }); neu = true;
     }
+  }
+  return neu;
+}
+/* Vorschaubilder der Instagram-Beiträge, die der tägliche Abruf im Ordner instagram/ ablegt */
+async function instaBilder() {
+  const soll = new Set(((await kvLies('instagram'))?.posts || []).map(p => p.bild).filter(Boolean)); let neu = false;
+  for (const d of [...PZ.dateien.values()]) if (d.art === 'ig' && !soll.has(d.name)) { await dateiWeg(d.p); neu = true; }
+  for (const n of soll) {
+    if (PZ.dateien.has('ig/' + n)) continue;
+    try { const r = await gh('/contents/instagram/' + ghPfad(n), { headers: { Accept: 'application/vnd.github.raw+json' } }); await dateiSchreib({ p: 'ig/' + n, art: 'ig', id: 'ig', typ: 'bild', name: n, m: Math.floor(Date.now() / 1000), klein: new Blob([await r.blob()], { type: 'image/jpeg' }) }); neu = true; }
+    catch (e) { if (e.code !== 404) throw e; }
   }
   return neu;
 }

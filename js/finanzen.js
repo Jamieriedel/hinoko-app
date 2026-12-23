@@ -1,37 +1,16 @@
 'use strict';
-/* POSTZENTRALE · Finanzen und Ziele. Grundstock ist finanzen.json; was du in der App
-   ergänzt, änderst oder entfernst, liegt in den Einstellungen (S.einstellungen.finanz). */
+/* POSTZENTRALE · Finanzübersicht und Ziele. Die Buchungen selbst stehen in buchung.js. */
 
-const FI = { jahr: 'alle', mehr: false };
-const eur2 = n => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0);
-const fiEigen = () => { const e = S.einstellungen.finanz ??= {}; e.ausgaben ??= []; e.einnahmen ??= []; e.weg ??= []; e.ziele ??= []; e.stand ??= {}; e.dauer ??= []; return e; };
-/* Monatliche Posten werden bis heute automatisch gebucht. Einzelne Monate lassen sich entfernen, der Rest läuft weiter. */
-const fiDauer = () => fiEigen().dauer.flatMap(x => {
-  const aus = [], s = tag(x.ab), ende = x.bis && x.bis < heute() ? x.bis : heute();
-  for (let i = 0; i < 240; i++) {
-    const letzter = new Date(s.getFullYear(), s.getMonth() + i + 1, 0).getDate(), d = iso(new Date(s.getFullYear(), s.getMonth() + i, Math.min(s.getDate(), letzter)));
-    if (d > ende) break;
-    aus.push({ id: `${x.id}_${d.slice(0, 7)}`, d, t: x.t, k: x.k, b: x.b, dauer: x.id });
+const FARBE_EIN = '#2F6DA8', FARBE_AUS = '#E8503A';
+function fiMonate() {
+  const l = buchungen(); if (!l.length) return [];
+  const aus = []; let d = mTag(l[l.length - 1].d.slice(0, 7));
+  for (; iso(d) <= heute(); d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+    const m = iso(d).slice(0, 7), g = l.filter(x => x.d.startsWith(m)), s = a => g.filter(x => x.art === a).reduce((n, x) => n + wert(x), 0);
+    aus.push({ m, ein: s('ein'), aus: s('aus') });
   }
   return aus;
-});
-const fiListe = art => { const e = fiEigen(); return [...S.finanzen[art], ...e[art], ...(art === 'ausgaben' ? fiDauer() : [])].filter(x => !e.weg.includes(x.id)).sort((a, b) => b.d.localeCompare(a.d) || b.id.localeCompare(a.id)); };
-const imJahr = m => FI.jahr === 'alle' || m.startsWith(FI.jahr);
-const neueId = () => 'n' + Date.now().toString(36);
-const fmtVoll = d => new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(tag(d));
-
-/* Was im Shop einging: inklusive Versand. Fehlt der Wert, zählt der Nettoumsatz. */
-const shopEin = m => m.brutto ?? m.umsatz ?? 0;
-function fiMonate() {
-  const aus = fiListe('ausgaben'), ein = fiListe('einnahmen'), shop = Object.fromEntries(shopMonate().map(m => [m.m, m]));
-  const erster = [...aus, ...ein].map(x => x.d.slice(0, 7)).concat(Object.keys(shop)).sort()[0], l = [];
-  for (let d = mTag(erster); iso(d) <= heute(); d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
-    const m = iso(d).slice(0, 7), s = x => x.filter(y => y.d.startsWith(m)).reduce((a, y) => a + y.b, 0);
-    l.push({ m, ein: (shop[m] ? shopEin(shop[m]) : 0) + s(ein), aus: s(aus) });
-  }
-  return l;
 }
-
 /* Einnahmen und Ausgaben nebeneinander */
 function doppelSaeulen(feld, monate, reihen) {
   if (!feld) return;
@@ -46,91 +25,33 @@ function doppelSaeulen(feld, monate, reihen) {
   tipps(feld, i => `${mLang(monate[i])}${reihen.map(r => `<span><i style="background:${r.farbe}"></i>${r.name} <b>${eur2(r.w[i])}</b></span>`).join('')}`, i => l + (i + .5) * s);
 }
 
-/* ================= Finanzen ================= */
+/* ================= Finanzübersicht ================= */
 
-const FARBE_EIN = '#2F6DA8', FARBE_AUS = '#E8503A';
 SEITEN.finanzen = {
   titel: 'Finanzen',
-  rechts: () => { const j = [...new Set(fiMonate().map(m => m.m.slice(0, 4)))]; return `<select class="chip" data-wechsel="fiJahr" aria-label="Zeitraum">${[['alle', 'Gesamt'], ...j.map(x => [x, x])].map(([k, t]) => `<option value="${k}" ${FI.jahr === k ? 'selected' : ''}>${t}</option>`).join('')}</select>`; },
+  rechts: () => buchungen().length ? jahrWahl() : '',
   render() {
-    const mon = fiMonate(), l = mon.filter(m => imJahr(m.m)), ein = l.reduce((a, m) => a + m.ein, 0), aus = l.reduce((a, m) => a + m.aus, 0), erg = ein - aus;
-    const liste = fiListe('ausgaben'), jahrListe = liste.filter(x => imJahr(x.d)), kat = S.finanzen.kategorien.map(k => [k, jahrListe.filter(x => x.k === k).reduce((a, x) => a + x.b, 0)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
-    const b = S.finanzen.beutel, kosten = b.kosten.reduce((a, x) => a + x[1], 0), jetzt = heute().slice(0, 4), einJahr = mon.filter(m => m.m.startsWith(jetzt)).reduce((a, m) => a + m.ein, 0), g = S.finanzen.grenze;
-    const letzte = liste[0]?.d, tageAlt = letzte ? Math.round((tag(heute()) - tag(letzte)) / 864e5) : 0, sicht = FI.mehr ? jahrListe : jahrListe.slice(0, 8);
-    const andere = fiListe('einnahmen').filter(x => imJahr(x.d));
+    const alle = buchungen(), l = alle.filter(x => imJahr(x.d));
+    if (!alle.length) return `<section class="held st-held leerheld"><div><span class="sh-label">Finanzen</span><h2>Noch keine Buchungen</h2><p>Trag deine erste Ausgabe ein oder lies Rechnungen als PDF ein. Betrag, Datum und Absender erkennt die App selbst.</p><div class="reihe"><button class="knopf" data-akt="fiNeu">Ausgabe eintragen</button>${einleseKnopf('hell')}</div></div></section>`;
+    const s = f => l.filter(f).reduce((a, x) => a + wert(x), 0), ein = s(x => x.art === 'ein'), aus = s(x => x.art === 'aus'), erg = ein - aus, kat = {}, jetzt = heute().slice(0, 4), g = S.finanzen.grenze || 25000;
+    for (const x of l) if (x.art === 'aus') kat[x.k || 'Sonstiges'] = (kat[x.k || 'Sonstiges'] || 0) + wert(x);
+    const k = Object.entries(kat).sort((a, b) => b[1] - a[1]), einJahr = alle.filter(x => x.art === 'ein' && x.d.startsWith(jetzt)).reduce((a, x) => a + x.b, 0), letzte = fiListe('ausgaben')[0]?.d, ohne = l.filter(brauchtBeleg).length, offen = offeneBelege().length, b = S.finanzen.beutel;
     return `<div class="sh">
-      ${tageAlt > 40 ? `<div class="sh-warn"><p><b>Seit dem ${fmtVoll(letzte)} ist keine Ausgabe erfasst.</b> Das Ergebnis sieht dadurch besser aus, als es ist.</p><button class="sh-link" data-akt="fiNeu">Ausgabe eintragen</button></div>` : ''}
-      <div class="sh-oben"><section class="sh-held"><div class="sh-kopf"><div><span class="sh-label">Ergebnis ${FI.jahr === 'alle' ? 'seit Gründung' : FI.jahr}</span><strong>${erg < 0 ? '−' : ''}${eur(Math.abs(erg))}</strong><span class="sh-neben">Einnahmen minus erfasste Ausgaben</span></div>
+      ${letzte && abstand(letzte) < -40 ? `<div class="sh-warn"><p><b>Seit dem ${fmtVoll(letzte)} ist keine Ausgabe erfasst.</b> Das Ergebnis sieht dadurch besser aus, als es ist.</p><button class="sh-link" data-akt="fiNeu">Ausgabe eintragen</button></div>` : ''}
+      <div class="sh-oben"><section class="sh-held"><div class="sh-kopf"><div><span class="sh-label">Ergebnis ${FI.jahr === 'alle' ? 'seit Gründung' : FI.jahr}</span><strong>${plusMinus(erg)}</strong><span class="sh-neben">Einnahmen minus erfasste Ausgaben</span></div>
           <div class="sh-legende"><span><i style="background:${FARBE_EIN}"></i>Einnahmen</span><span><i style="background:${FARBE_AUS}"></i>Ausgaben</span></div></div><div class="sh-chart" id="fiChart"></div></section>
         <div class="sh-seite">
-          <section class="sh-karte"><span class="sh-label">Einnahmen</span><strong>${eur(ein)}</strong><span class="sh-neben">Shop mit Versand${andere.length ? ' und bar' : ''}</span></section>
-          <section class="sh-karte"><span class="sh-label">Ausgaben</span><strong>${eur(aus)}</strong><span class="sh-neben">${jahrListe.length} Posten</span></section>
-          <section class="sh-karte"><span class="sh-label">Kleinunternehmergrenze ${jetzt}</span><strong>${komma(einJahr / g * 100)} %</strong><div class="sh-spur"><i style="width:${Math.min(100, einJahr / g * 100)}%"></i></div><span class="sh-neben">${eur(einJahr)} von ${eur(g)}</span></section></div></div>
+          <section class="sh-karte"><span class="sh-label">Einnahmen</span><strong>${eur(ein)}</strong><span class="sh-neben">${S.shop ? 'Shop mit Versand und direkt' : 'direkt verkauft'}</span></section>
+          <section class="sh-karte"><span class="sh-label">Ausgaben</span><strong>${eur(aus)}</strong>${ohne ? `<button class="sh-link" data-akt="buFilter" data-k="ohne">${ohne} ohne Rechnung</button>` : '<span class="sh-neben">alle mit Rechnung</span>'}</section>
+          <section class="sh-karte"><span class="sh-label">Kleinunternehmergrenze ${jetzt}</span><strong>${komma(einJahr / g * 100)} %</strong><div class="sh-spur"><i style="width:${Math.min(100, einJahr / g * 100)}%"></i></div><span class="sh-neben">${eur(einJahr)} von ${eur(g)}, nur hinoko. Andere Selbstständigkeit zählt mit.</span></section></div></div>
+      <div class="reihe"><button class="knopf" data-akt="fiNeu">Ausgabe eintragen</button>${einleseKnopf('leise')}<a class="knopf leise" href="#/buchungen">${offen ? `${mehrzahl(offen, 'Rechnung', 'Rechnungen')} zuordnen` : 'Alle Buchungen'}</a></div>
       <div class="sh-unten gleich">
-        <section class="sh-karte"><h2>Wofür das Geld ausgegeben wurde</h2><ul class="sh-quellen">${kat.map(([k, w]) => `<li><span>${esc(k)}</span><b>${eur(w)}</b><div class="sh-spur"><i style="width:${w / kat[0][1] * 100}%"></i></div></li>`).join('') || '<li>Noch keine Ausgaben.</li>'}</ul></section>
-        <section class="sh-karte"><h2>Was ein Beutel bringt</h2><table class="sh-tab zweier"><tbody><tr><td>Verkaufspreis</td><td>${eur2(b.preis)}</td></tr>${b.kosten.map(([t, w]) => `<tr><td>${esc(t)}</td><td>− ${eur2(w)}</td></tr>`).join('')}<tr class="summe"><td>Bleibt vor Versand</td><td>${eur2(b.preis - kosten)}</td></tr></tbody></table>
-          <p class="sh-neben" style="margin-top:14px">Rechenwert im Schnitt mit Versand: ${eur(b.rechenwert).replace(',00', '')} pro Beutel. Bei ${eur(b.fixkosten).replace(',00', '')} Fixkosten im Monat sind rund ${Math.ceil(b.fixkosten / b.rechenwert)} Beutel nötig, damit sie gedeckt sind.</p></section></div>
-      <section class="sh-karte"><div class="sh-reihe"><h2>Ausgaben</h2><span class="luft"></span><button class="knopf leise klein" data-akt="fiCsv">Als CSV</button><button class="knopf klein" data-akt="fiNeu">Neu</button></div>
-        <div class="sh-posten">${sicht.map(x => fiZeile(x, 'ausgaben')).join('') || '<p class="sh-neben">Keine Ausgaben in diesem Zeitraum.</p>'}</div>
-        ${jahrListe.length > 8 ? `<button class="sh-link" data-akt="fiMehr">${FI.mehr ? 'Weniger zeigen' : `Alle ${jahrListe.length} zeigen`}</button>` : ''}</section>
-      <section class="sh-karte"><div class="sh-reihe"><h2>Einnahmen außerhalb des Shops</h2><span class="luft"></span><button class="knopf leise klein" data-akt="fiNeuEin">Neu</button></div>
-        <div class="sh-posten">${andere.map(x => fiZeile(x, 'einnahmen')).join('') || '<p class="sh-neben">Keine in diesem Zeitraum.</p>'}</div></section></div>`;
+        <section class="sh-karte"><h2>Wofür das Geld ausgegeben wurde</h2><ul class="sh-quellen">${k.map(([n, w]) => `<li><span>${esc(n)}</span><b>${eur(w)}</b><div class="sh-spur"><i style="width:${w / k[0][1] * 100}%"></i></div></li>`).join('') || '<li>Noch keine Ausgaben.</li>'}</ul></section>
+        ${b ? `<section class="sh-karte"><h2>Was ein Beutel bringt</h2><table class="sh-tab zweier"><tbody><tr><td>Verkaufspreis</td><td>${eur2(b.preis)}</td></tr>${b.kosten.map(([t, w]) => `<tr><td>${esc(t)}</td><td>− ${eur2(w)}</td></tr>`).join('')}<tr class="summe"><td>Bleibt vor Versand</td><td>${eur2(b.preis - b.kosten.reduce((a, x) => a + x[1], 0))}</td></tr></tbody></table>
+          <p class="sh-neben" style="margin-top:14px">Rechenwert im Schnitt mit Versand: ${eur(b.rechenwert).replace(',00', '')} pro Beutel. Bei ${eur(b.fixkosten).replace(',00', '')} Fixkosten im Monat sind rund ${Math.ceil(b.fixkosten / b.rechenwert)} Beutel nötig, damit sie gedeckt sind.</p></section>` : ''}</div></div>`;
   },
   nach() { const l = fiMonate().filter(m => imJahr(m.m)); doppelSaeulen($('#fiChart'), l.map(m => m.m), [{ name: 'Einnahmen', farbe: FARBE_EIN, w: l.map(m => m.ein) }, { name: 'Ausgaben', farbe: FARBE_AUS, w: l.map(m => m.aus) }]); },
 };
-function fiZeile(x, art) {
-  return `<div class="sh-p"><time>${fmtVoll(x.d)}</time><button class="sh-ptext" data-akt="fiAendern" data-art="${art}" data-id="${x.id}"><b>${esc([x.l, x.t].filter(Boolean).join(' · '))}</b><small>${esc(x.k || 'Bar oder direkt')}${x.dauer ? ' · monatlich' : ''}${x.p ? ` · <em>${esc(x.p)}</em>` : ''}</small></button>${x.beleg ? `<button class="m-beleg" data-akt="fiBeleg" data-p="${esc(x.beleg)}">Beleg</button>` : ''}<strong>${eur2(x.b)}</strong></div>`;
-}
-EIN.fiJahr = z => { FI.jahr = z.value; FI.mehr = false; bleib(); };
-AKT.fiMehr = () => { FI.mehr = !FI.mehr; bleib(); };
-const fiSpeichern = t => { speichereEinstellungen(); bleib(); toast(t); };
-/* „12,50“, „12.50“ und „1.234,50 €“ */
-const betrag = s => { s = String(s || '').replace(/[^\d.,]/g, ''); if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); return Math.round(Number(s) * 100) / 100; };
-async function fiForm(aus, x) {
-  const alt = fiListe(aus ? 'ausgaben' : 'einnahmen'), namen = [...new Set(alt.map(y => y.t))].slice(0, 60);
-  const ok = await dialog(`<form method="dialog"><h2>${x ? (aus ? 'Ausgabe' : 'Einnahme') + ' ändern' : aus ? 'Neue Ausgabe' : 'Neue Einnahme'}</h2>
-    <label class="m-feld gross">Betrag in Euro<input type="text" id="fB" inputmode="decimal" value="${x ? komma(x.b, 2) : ''}" placeholder="0,00" autocomplete="off" required></label>
-    <label class="m-feld">Wofür<input type="text" id="fT" maxlength="80" list="fL" data-ein="fiName" value="${esc(x?.t || '')}" placeholder="${aus ? 'z. B. DHL Porto' : 'z. B. Barverkauf Markt'}" autocomplete="off" required></label><datalist id="fL">${namen.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-    <div class="m-zwei"><label class="m-feld">Datum<input type="date" id="fD" value="${x?.d || heute()}" max="${heute()}" required></label>
-    ${aus ? `<label class="m-feld">Kategorie<select id="fK">${S.finanzen.kategorien.map(k => `<option ${k === x?.k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></label>` : ''}</div>
-    ${aus && !x ? '<label class="schalter"><input type="checkbox" id="fM">Wiederholt sich jeden Monat</label>' : ''}
-    ${aus ? `<label class="m-feld">${x?.beleg ? 'Beleg ersetzen' : 'Foto vom Beleg'}<input type="file" id="fF" accept="image/*"></label>` : ''}
-    <div class="reihe ende">${x ? '<button class="knopf rot" value="weg" formnovalidate>Entfernen</button>' : '<button class="knopf leise" value="" formnovalidate>Abbrechen</button>'}<button class="knopf" value="ja">Speichern</button></div></form>`);
-  if (ok === 'weg') return 'weg';
-  const t = $('#fT')?.value.trim(), b = betrag($('#fB')?.value);
-  if (ok !== 'ja' || !t) return;
-  if (!(b > 0)) return toast('Der Betrag war nicht lesbar. Nichts gespeichert.');
-  const neu = { ...(x || {}), id: neueId(), d: $('#fD').value || heute(), t, b, ...(aus ? { k: $('#fK').value } : {}) }, foto = $('#fF')?.files[0], e = fiEigen(), art = aus ? 'ausgaben' : 'einnahmen', monatlich = $('#fM')?.checked;
-  if (foto) { try { neu.beleg = await dateiNeu('beleg', neu.id, foto.name || 'Beleg.jpg', foto); } catch (err) { return toast(err.message); } }
-  if (monatlich) { const { d, ...rest } = neu; e.dauer.push({ ...rest, ab: d }); return fiSpeichern('Wird ab jetzt jeden Monat gebucht.'); }
-  if (x) { const i = e[art].findIndex(y => y.id === x.id); if (i >= 0) { neu.id = x.id; e[art][i] = neu; } else { e.weg.push(x.id); e[art].push(neu); } if (foto && x.beleg) dateiEntfernen(x.beleg).catch(() => {}); }
-  else e[art].push(neu);
-  fiSpeichern(x ? 'Geändert.' : aus ? 'Ausgabe gespeichert.' : 'Einnahme gespeichert.');
-}
-/* Bekannter Name: Kategorie vom letzten Mal vorschlagen */
-EIN.fiName = z => { const k = fiListe('ausgaben').find(x => x.t.toLowerCase() === z.value.trim().toLowerCase())?.k; if (k && $('#fK')) $('#fK').value = k; };
-AKT.fiNeu = () => fiForm(true);
-AKT.fiNeuEin = () => fiForm(false);
-AKT.fiAendern = async z => {
-  const art = z.dataset.art, x = fiListe(art).find(y => y.id === z.dataset.id), e = fiEigen(); if (!x) return;
-  if (x.dauer) {
-    const w = await dialog(`<form method="dialog"><h2>${esc(x.t)}</h2><p>Monatlicher Posten über ${eur2(x.b)}.</p><div class="m-wahl"><button value="einer"><span><b>Nur ${mLang(x.d.slice(0, 7))} entfernen</b><small>Die anderen Monate bleiben</small></span></button><button value="ende"><span><b>Ab ${mLang(x.d.slice(0, 7))} beenden</b><small>Frühere Buchungen bleiben</small></span></button></div><div class="reihe ende"><button class="knopf leise" value="">Abbrechen</button></div></form>`);
-    if (w === 'einer') e.weg.push(x.id); else if (w === 'ende') e.dauer.find(y => y.id === x.dauer).bis = iso(plusTage(tag(x.d), -1)); else return;
-    return fiSpeichern(w === 'einer' ? 'Monat entfernt.' : 'Läuft nicht weiter.');
-  }
-  if (await fiForm(art === 'ausgaben', x) !== 'weg' || !await frage('Posten entfernen?', `${esc(x.t)} vom ${fmtVoll(x.d)} über ${eur2(x.b)} zählt dann nicht mehr mit.`, 'Entfernen')) return;
-  const i = e[art].findIndex(y => y.id === x.id);
-  if (i >= 0) e[art].splice(i, 1); else e.weg.push(x.id);
-  fiSpeichern('Posten entfernt.');
-  if (x.beleg) dateiEntfernen(x.beleg).catch(() => {});
-};
-AKT.fiBeleg = async z => {
-  const url = await dateiAdresse(z.dataset.p); if (!url) return toast('Der Beleg wird noch von deinem anderen Gerät geholt.');
-  await dialog(`<form method="dialog" class="m-foto"><img src="${url}" alt="Beleg"><div class="reihe ende"><button type="button" class="knopf leise" data-akt="fiBelegTeilen" data-p="${esc(z.dataset.p)}">Teilen</button><button class="knopf" value="">Schließen</button></div></form>`);
-};
-AKT.fiBelegTeilen = z => gibDateien([z.dataset.p]);
-AKT.fiCsv = () => ladeHerunter(alsCsv([['Art', 'Datum', 'Kategorie', 'Lieferant', 'Beschreibung', 'Betrag'], ...fiListe('ausgaben').map(x => ['Ausgabe', fmtVoll(x.d), x.k, x.l, x.t, komma(x.b, 2)]),
-  ...fiListe('einnahmen').map(x => ['Einnahme', fmtVoll(x.d), 'Bar oder direkt', '', x.t, komma(x.b, 2)]), ...shopMonate().filter(m => shopEin(m)).map(m => ['Einnahme', mLang(m.m), 'Onlineshop', 'Shopify', 'Monatssumme mit Versand', komma(shopEin(m), 2)])]), `hinoko-finanzen-${heute()}.csv`);
 
 /* ================= Ziele ================= */
 

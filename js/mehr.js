@@ -39,7 +39,7 @@ function verlaufsLinie(feld, punkte) {
 
 /* ================= Instagram ================= */
 
-const gepostete = () => S.videos.filter(hatGepostet).sort(nachTermin);
+const gepostete = () => alleBeitraege().filter(hatGepostet).sort((a, b) => gepostetAm(a).localeCompare(gepostetAm(b)) || nachTermin(a, b));
 const prozent = (a, b) => b ? komma(a / b * 100) + ' %' : '–';
 function vergleich(titel, gruppen) {
   const l = gruppen.filter(g => g.l.length).map(g => ({ ...g, w: g.l.reduce((a, v) => a + summe(v, 'aufrufe'), 0) / g.l.length })).sort((a, b) => b.w - a.w);
@@ -51,22 +51,22 @@ SEITEN.auswertung = {
   rechts: () => S.konten.ig.link ? `<a class="knopf leise" href="${esc(S.konten.ig.link)}" target="_blank" rel="noopener">Profil öffnen</a>` : '',
   render() {
     const alle = gepostete(), mit = alle.filter(hatZahlen), auf = mit.reduce((a, v) => a + summe(v, 'aufrufe'), 0), re = mit.reduce((a, v) => a + reaktionen(v), 0), n = in28().length, soll = MARKE.ziel28 || 12;
-    const f = S.konten.ig.folger, letzter = f[f.length - 1], vor = letzter && [...f].reverse().find(x => (tag(letzter.d) - tag(x.d)) / 864e5 >= 27) || (f.length > 1 ? f[0] : null), plus = vor && vor !== letzter ? letzter.n - vor.n : null;
-    return `<div class="sh"><div class="sh-oben"><section class="sh-held"><div class="sh-kopf"><div><span class="sh-label">Aufrufe</span><strong>${kurzZahl(auf)}</strong><span class="sh-neben">${mit.length ? `aus ${mehrzahl(mit.length, 'Beitrag', 'Beiträgen')} mit Zahlen, im Schnitt ${kurzZahl(auf / mit.length)}` : 'Trag bei geposteten Beiträgen die Aufrufe ein'}</span></div></div><div class="sh-chart" id="igChart"></div></section>
+    const f = folgerListe(), letzter = f[f.length - 1], vor = letzter && [...f].reverse().find(x => (tag(letzter.d) - tag(x.d)) / 864e5 >= 27) || (f.length > 1 ? f[0] : null), plus = vor && vor !== letzter ? letzter.n - vor.n : null;
+    return `<div class="sh">${S.insta ? '' : '<div class="sh-warn"><p><b>Zahlen automatisch holen</b> statt eintippen: Aufrufe, Likes und Follower kommen dann jeden Morgen von selbst.</p><button class="sh-link" data-akt="igEin">Einrichten</button></div>'}<div class="sh-oben"><section class="sh-held"><div class="sh-kopf"><div><span class="sh-label">Aufrufe</span><strong>${kurzZahl(auf)}</strong><span class="sh-neben">${mit.length ? `aus ${mehrzahl(mit.length, 'Beitrag', 'Beiträgen')} mit Zahlen, im Schnitt ${kurzZahl(auf / mit.length)}` : S.insta ? 'Noch keine Beiträge' : 'Trag bei geposteten Beiträgen die Aufrufe ein'}</span></div></div><div class="sh-chart" id="igChart"></div></section>
         <div class="sh-seite">
-          <section class="sh-karte"><span class="sh-label">Follower</span><strong>${letzter ? fmtZahl(letzter.n) : '–'}</strong><span class="sh-neben">${plus === null ? '' : `${plus >= 0 ? '+' : '−'}${fmtZahl(Math.abs(plus))} seit ${fmtKurz.format(tag(vor.d))}`}</span><button class="sh-link" data-akt="follower">Eintragen</button></section>
+          <section class="sh-karte"><span class="sh-label">Follower</span><strong>${letzter ? fmtZahl(letzter.n) : '–'}</strong><span class="sh-neben">${plus === null ? '' : `${plus >= 0 ? '+' : '−'}${fmtZahl(Math.abs(plus))} seit ${fmtKurz.format(tag(vor.d))}`}</span>${S.insta ? '' : '<button class="sh-link" data-akt="follower">Eintragen</button>'}</section>
           <section class="sh-karte"><span class="sh-label">Beiträge in 28 Tagen</span><strong>${n}</strong><div class="sh-spur"><i style="width:${Math.min(100, n / soll * 100)}%"></i></div><span class="sh-neben">Ziel ${soll}</span></section>
           <section class="sh-karte"><span class="sh-label">Reaktionen je Aufruf</span><strong>${prozent(re, auf)}</strong><span class="sh-neben">Likes, Kommentare, geteilt, gespeichert</span></section></div></div>
       <div class="sh-unten gleich">${vergleich('Welche Säule zieht', Object.entries(SAEULEN).map(([k, name]) => ({ name, punkt: k === 'fr' ? '' : `<i class="punkt" style="background:var(--${k})"></i>`, l: mit.filter(v => v.saeule === k) })))}${vergleich('Welches Format zieht', ARTEN_ALLE.map(name => ({ name, l: mit.filter(v => v.art === name) })))}</div>
       ${mit.length > 1 && mit.length < 9 ? '<p class="ruhig">Aufrufe im Schnitt je Beitrag. Unter neun Beiträgen ist der Vergleich noch Zufall.</p>' : ''}
-      <section class="sh-karte"><h2>Zahlen je Beitrag</h2>${alle.length ? `<ul class="zl">${[...alle].reverse().map(v => `<li><button data-akt="zahlenEin" data-id="${v.id}">${bild(v)}<span><b>${esc(v.titel)}</b><small>${v.plan.datum ? fmtKurz.format(tag(v.plan.datum)) : ''} · ${esc(v.art)}</small></span>${hatZahlen(v) ? `<strong>${kurzZahl(summe(v, 'aufrufe'))}<small>${prozent(reaktionen(v), summe(v, 'aufrufe'))} Reaktionen</small></strong>` : '<em>Eintragen</em>'}</button></li>`).join('')}</ul>` : '<p class="ruhig">Sobald ein Beitrag als gepostet markiert ist, trägst du hier seine Zahlen ein.</p>'}</section>
+      <section class="sh-karte"><h2>Zahlen je Beitrag</h2>${alle.length ? `<ul class="zl">${[...alle].reverse().map(v => `<li><button data-akt="${v.ig ? 'auf' : 'zahlenEin'}" data-id="${v.id}">${bild(v)}<span><b>${esc(v.titel)}</b><small>${gepostetAm(v) ? fmtKurz.format(tag(gepostetAm(v))) : ''} · ${esc(v.art)}</small></span>${hatZahlen(v) ? `<strong>${kurzZahl(summe(v, 'aufrufe'))}<small>${summe(v, 'aufrufe') ? `${prozent(reaktionen(v), summe(v, 'aufrufe'))} Reaktionen` : mehrzahl(reaktionen(v), 'Reaktion', 'Reaktionen')}</small></strong>` : '<em>Eintragen</em>'}</button></li>`).join('')}</ul>` : '<p class="ruhig">Sobald ein Beitrag als gepostet markiert ist, trägst du hier seine Zahlen ein.</p>'}</section>
       ${f.length ? `<section class="sh-karte"><h2>Follower im Verlauf</h2>${f.length > 1 ? '<div class="sh-chart dunkel" id="igFolger"></div>' : '<p class="ruhig">Ab dem zweiten Eintrag entsteht hier eine Linie.</p>'}
-        <details class="klapp"><summary>Einträge</summary><ul class="m-sich">${[...f].reverse().map(e => `<li><span>${new Intl.DateTimeFormat('de-DE').format(tag(e.d))}: ${fmtZahl(e.n)}</span><button class="link" data-akt="folgerWeg" data-d="${e.d}">Entfernen</button></li>`).join('')}</ul></details></section>` : ''}</div>`;
+        ${S.konten.ig.folger.length ? `<details class="klapp"><summary>Eigene Einträge</summary><ul class="m-sich">${[...S.konten.ig.folger].reverse().map(e => `<li><span>${new Intl.DateTimeFormat('de-DE').format(tag(e.d))}: ${fmtZahl(e.n)}</span><button class="link" data-akt="folgerWeg" data-d="${e.d}">Entfernen</button></li>`).join('')}</ul></details>` : ''}</section>` : ''}</div>`;
   },
   nach() {
     const l = gepostete().filter(hatZahlen).slice(-20);
-    saeulen($('#igChart'), l.map(v => ({ w: summe(v, 'aufrufe'), kurz: v.plan.datum ? fmtKurz.format(tag(v.plan.datum)) : '', lang: v.titel, id: v.id })), { namen: 48, titel: 'Aufrufe je Beitrag' });
-    verlaufsLinie($('#igFolger'), S.konten.ig.folger);
+    saeulen($('#igChart'), l.map(v => ({ w: summe(v, 'aufrufe'), kurz: gepostetAm(v) ? fmtKurz.format(tag(gepostetAm(v))) : '', lang: v.titel, id: v.id })), { namen: 48, titel: 'Aufrufe je Beitrag' });
+    verlaufsLinie($('#igFolger'), folgerListe().slice(-180));
   },
 };
 const zahlFeld = (n, t, w) => `<label class="m-feld">${t}<input type="number" min="0" step="1" inputmode="numeric" name="${n}" value="${w ?? ''}"></label>`;
