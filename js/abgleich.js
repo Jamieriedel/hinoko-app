@@ -8,11 +8,12 @@ const b64ein = t => { const b = new TextEncoder().encode(t); let s = ''; for (le
 const blob64 = b => new Promise((ja, nein) => { const r = new FileReader(); r.onload = () => ja(r.result.split(',')[1]); r.onerror = () => nein(r.error); r.readAsDataURL(b); });
 class AbFehler extends Error { constructor(t, code) { super(t); this.code = code; } }
 
+/* Nur Kopfzeilen, die GitHub Browsern laut Dokumentation erlaubt (Authorization, Content-Type). Jede weitere würde die Anfrage blockieren. */
 async function gh(pfad, o = {}, cfg = AB.cfg) {
   let r;
   try {
     r = await echtFetch(`https://api.github.com/repos/${cfg.repo}${pfad}`, { cache: 'no-store', ...o,
-      headers: { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(o.headers || {}) } });
+      headers: { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json', ...(o.headers || {}) } });
   } catch { throw new AbFehler('Keine Verbindung. Alles ist hier gespeichert und wird später abgeglichen.', 0); }
   if (r.ok) return r;
   const t = r.status === 401 ? 'Der Zugangsschlüssel ist ungültig oder abgelaufen.' : r.status === 404 ? 'Nicht gefunden' : r.status === 403 || r.status === 429 ? 'GitHub lehnt den Zugriff ab. Prüfe, ob der Schlüssel „Contents: Read and write“ hat.' : `GitHub meldet Fehler ${r.status}.`;
