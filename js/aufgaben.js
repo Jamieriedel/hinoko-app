@@ -89,6 +89,7 @@ function naechste() {
   const l = aus.map(x => x[1]), letzte = fiListe('ausgaben')[0]?.d;
   if (offeneBelege().length) l.push(wegZeile({ ziel: '#/buchungen', t: `${mehrzahl(offeneBelege().length, 'Rechnung', 'Rechnungen')} zuordnen`, u: 'Finanzen' }));
   if (letzte && abstand(letzte) < -40) l.push(wegZeile({ ziel: '#/buchungen', t: 'Ausgaben nachtragen', u: `Seit dem ${fmtVoll(letzte)} fehlt alles` }));
+  if (igProblem()) l.push(wegZeile({ akt: 'igEin', t: 'Instagram neu verbinden', u: igProblem() }));
   if (checkFaellig()) l.push(wegZeile({ ziel: '#/check', t: `${mLang(checkFaellig()).split(' ')[0]} abschließen`, u: 'Monatscheck, etwa 10 Minuten' }));
   for (const v of fokus()) { const x = offen.find(y => y.v === v.id && !y.d); if (x) l.push(aufZeile(x)); }
   return l;

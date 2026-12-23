@@ -78,13 +78,16 @@ AKT.abEin = async () => {
 AKT.abJetzt = async () => { await allesGespeichert(); await gleicheAb(true); toast(AB.zustand === 'gut' ? 'Alles abgeglichen.' : AB.text); };
 AKT.abAus = async () => { if (await frage('Verbindung trennen?', 'Deine Daten bleiben auf diesem Gerät und im Repository. Der Schlüssel wird hier gelöscht.', 'Trennen')) { await trenne(); render(); } };
 /* Instagram: Den Schlüssel erzeugt nur Jamie selbst, er landet als Geheimnis im privaten Repository und nie in der App. */
-AKT.igEin = () => dialog(`<form method="dialog"><h2>Instagram automatisch abrufen</h2><ol class="m-schritte">
-    <li>Dein Instagram-Konto muss ein <b>Business- oder Creator-Konto</b> sein. Das stellst du in der Instagram-App unter „Kontotyp und Tools“ um, kostenlos.</li>
-    <li><a class="link" href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">Bei Meta eine App anlegen</a>, Typ Business, und dort <b>Instagram</b> hinzufügen.</li>
-    <li>Unter „API setup with Instagram login“ dein Konto hinzufügen und auf <b>Generate token</b> tippen. Den Schlüssel kopieren.</li>
-    <li><a class="link" href="https://github.com/${esc(AB.cfg?.repo || 'Jamieriedel/hinoko-daten')}/settings/secrets/actions/new" target="_blank" rel="noopener">Als Geheimnis auf GitHub speichern</a>, Name: <b>IG_TOKEN</b>.</li>
-    <li><a class="link" href="https://github.com/${esc(AB.cfg?.repo || 'Jamieriedel/hinoko-daten')}/actions/workflows/instagram.yml" target="_blank" rel="noopener">Den ersten Abruf starten</a> mit „Run workflow“. Danach läuft er jeden Morgen.</li></ol>
-    <p class="ruhig">Am besten am Mac, einmalig etwa 15 Minuten.${AB.cfg ? '' : ' Damit die Zahlen hier erscheinen, muss auch der Abgleich eingerichtet sein.'}</p><div class="reihe ende"><button class="knopf" value="">Schließen</button></div></form>`, 'breit');
+AKT.igEin = () => { const repo = 'https://github.com/' + esc(AB.cfg?.repo || 'Jamieriedel/hinoko-daten'), a = (u, t) => `<a class="link" href="${u}" target="_blank" rel="noopener">${t}</a>`; dialog(`<form method="dialog"><h2>Instagram verbinden</h2><ol class="m-schritte">
+    <li>Dein Instagram-Konto muss ein <b>Business- oder Creator-Konto</b> sein.</li>
+    <li>${a('https://developers.facebook.com/apps/', 'Bei Meta eine App anlegen')}. Anwendungsfall: <b>Manage messaging &amp; content on Instagram</b>. Dein Unternehmensportfolio auswählen.</li>
+    <li><b>Use cases → Customize → API setup with Unified login → Create new configuration.</b> Unter „Edit permissions“ <b>instagram_manage_insights</b> ergänzen, dann „Use this configuration“.</li>
+    <li><b>Generate access tokens → Add account:</b> hinoko.coffee einladen. Die Einladung ${a('https://www.instagram.com/', 'auf Instagram im Browser')} annehmen: Einstellungen → Website-Berechtigungen → Apps und Websites → Tester-Einladungen. Danach <b>Generate token</b> und kopieren.</li>
+    <li>${a(repo + '/settings/secrets/actions/new', 'Als Geheimnis auf GitHub speichern')}, Name: <b>IG_TOKEN</b>.</li>
+    <li>${a(repo + '/actions/workflows/instagram.yml', 'Den ersten Abruf starten')} mit „Run workflow“. Danach läuft er jeden Morgen.</li></ol>
+    <p class="ruhig">Am besten am Mac, einmalig etwa 30 Minuten.${AB.cfg ? '' : ' Damit die Zahlen hier erscheinen, muss auch der Abgleich eingerichtet sein.'}</p><div class="reihe ende"><button class="knopf" value="">Schließen</button></div></form>`, 'breit'); };
+/* Meldet sich, bevor der Schlüssel abläuft oder wenn der tägliche Abruf stockt */
+const igProblem = () => !S.insta ? '' : S.insta.ablauf && abstand(S.insta.ablauf) <= 14 ? `Der Schlüssel gilt bis ${fmtVoll(S.insta.ablauf)}` : abstand(S.insta.stand.slice(0, 10)) < -3 ? `Seit dem ${fmtVoll(S.insta.stand.slice(0, 10))} kommt nichts Neues` : '';
 /* Sichtbar auf jeder Seite, sobald der Abgleich wirklich gestört ist. Offline ist keine Störung. */
 const abWarnung = () => `<div id="abWarnung">${AB.cfg && AB.zustand === 'fehler' ? `<section class="sh-warn"><p><b>Der Abgleich ist gestört.</b> ${esc(AB.text)}</p><button class="sh-link" data-akt="${/schlüssel/i.test(AB.text) ? 'abEin' : 'abJetzt'}">${/schlüssel/i.test(AB.text) ? 'Neuen Schlüssel eintragen' : 'Noch einmal versuchen'}</button></section>` : ''}</div>`;
 
@@ -138,7 +141,7 @@ SEITEN.einstellungen = {
         : `<p>Verbinde die App mit deinem privaten GitHub-Repository. Dann siehst du auf iPhone und Mac denselben Stand.</p><div class="reihe"><button class="knopf" data-akt="abEin">Abgleich einrichten</button></div>`}</section>
       <section class="sh-karte"><h2>Automatisch</h2><ul class="auto">
           <li class="${S.shop ? 'da' : ''}"><div><b>Shopify</b><span>${S.shop ? `Stand ${fmtVoll(S.shop.stand)}. Neu jeden Montagmorgen` : AB.cfg ? 'Noch keine Zahlen im Repository' : 'Erscheint, sobald der Abgleich eingerichtet ist'}</span></div></li>
-          <li class="${S.insta ? 'da' : ''}"><div><b>Instagram</b><span>${S.insta ? `Stand ${fmtVoll(S.insta.stand.slice(0, 10))}, ${mehrzahl(S.insta.posts.length, 'Beitrag', 'Beiträge')}. Neu jeden Morgen` : 'Noch nicht eingerichtet'}</span></div>${S.insta ? '' : '<button class="knopf klein leise" data-akt="igEin">Einrichten</button>'}</li></ul></section>
+          <li class="${S.insta ? 'da' : ''}"><div><b>Instagram</b><span>${S.insta ? `Stand ${fmtVoll(S.insta.stand.slice(0, 10))}, ${mehrzahl(S.insta.posts.length, 'Beitrag', 'Beiträge')}. Neu jeden Morgen${igProblem() ? `. ${igProblem()}` : ''}` : 'Noch nicht eingerichtet'}</span></div>${S.insta && !igProblem() ? '' : '<button class="knopf klein leise" data-akt="igEin">Einrichten</button>'}</li></ul></section>
       <section class="sh-karte"><h2>Sendeplan</h2><p class="ruhig">An diesen Tagen willst du posten. Daran misst die App freie Tage.</p>
         <div class="chipwahl woche">${WT.map((t, i) => `<label><input type="checkbox" data-wechsel="einstTag" value="${i}" ${tage.includes(i) ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
         <label class="m-feld">Übliche Uhrzeit<input type="time" data-wechsel="einstZeit" value="${S.einstellungen.zeit || '18:00'}"></label>

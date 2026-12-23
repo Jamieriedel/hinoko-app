@@ -307,3 +307,4 @@ dialog .ende{justify-content:flex-end;margin-top:26px}
 }
 @media (max-width:360px){.m-medien li{gap:6px}.m-medien .sh-x{width:36px}.termin{grid-template-columns:1fr}.leiste button{font-size:10.5px}h1{font-size:30px}}
 @media (prefers-reduced-motion:reduce){*,::before,::after,::backdrop{animation:none!important;transition:none!important}}
+.m-schritte .link{display:inline;min-height:0}
