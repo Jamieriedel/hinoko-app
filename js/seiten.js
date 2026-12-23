@@ -1,185 +1,268 @@
 'use strict';
-/* POSTZENTRALE · Seiten: Übersicht, Beiträge, Kalender, Profil-Raster */
+/* POSTZENTRALE · Rahmen, Start, Beiträge, Kalender, Profil */
 
-const nachTermin = (a, b) => (a.plan.datum + (a.plan.zeit || '')).localeCompare(b.plan.datum + (b.plan.zeit || '')) || a.nr - b.nr;
-const mitTermin = () => S.videos.filter(v => v.plan.datum).sort(nachTermin);
+/* ================= Rahmen ================= */
 
-/* ================= Übersicht ================= */
+const ICON = {
+  uebersicht: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  beitraege: 'M4 6h16M4 12h16M4 18h10',
+  kalender: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  raster: 'M4 4h16v16H4zM9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16',
+  auswertung: 'M5 20V10M11 20V4M17 20v-7M2 20h20',
+  zahlen: 'M3 17l6-6 4 4 8-9M15 6h6v6',
+  finanzen: 'M4 7h16v12H4zM4 7l11-3v3M16 13h.01',
+  ziele: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 16a4 4 0 100-8 4 4 0 000 8zM12 12h.01',
+  einstellungen: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 104 0 2 2 0 00-4 0zM6 17a2 2 0 104 0 2 2 0 00-4 0z',
+  Reel: 'M4 4h16v16H4zM10 9l5 3-5 3z', Karussell: 'M4 7h12v13H4zM8 4h12v13', Bild: 'M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4', Story: 'M7 3h10v18H7z',
+  plus: 'M12 5v14M5 12h14', links: 'M15 5l-7 7 7 7', rechts: 'M9 5l7 7-7 7', zu: 'M6 6l12 12M18 6L6 18', lupe: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4', hoch: 'M12 19V6M6 12l6-6 6 6',
+};
+const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
+const NAV = [['uebersicht', 'Start'], ['', 'Planen'], ['beitraege', 'Beiträge'], ['kalender', 'Kalender'], ['raster', 'Profil'],
+  ['', 'Zahlen'], ['zahlen', 'Shop'], ['auswertung', 'Instagram'], ['finanzen', 'Finanzen'], ['ziele', 'Ziele'], ['', ''], ['einstellungen', 'Einstellungen']];
+/* Auf dem Handy stehen zusammengehörige Seiten als Reiter nebeneinander */
+const BEREICHE = [['Beiträge', [['beitraege', 'Liste'], ['kalender', 'Kalender'], ['raster', 'Profil']]], ['Zahlen', [['zahlen', 'Shop'], ['auswertung', 'Instagram'], ['finanzen', 'Finanzen'], ['ziele', 'Ziele']]]];
+const bereich = seite => BEREICHE.find(([, l]) => l.some(([k]) => k === seite));
 
-function brauchtDich() {
-  const aus = [], h = heute(), in7 = iso(plusTage(new Date(), 7));
-  S.videos.filter(v => stand(v) === 'faellig').sort(nachTermin).forEach(v => {
-    const offen = PLS.filter(k => v.plan.pl[k].an && !v.plan.gepostet[k]).map(k => PL[k].name);
-    aus.push({ art: 'rot', titel: `${v.titel} ist überfällig`, text: `Geplant für ${fmtTag.format(tag(v.plan.datum))}, ${v.plan.zeit || ''} Uhr. Offen: ${offen.join(', ')}.`, akt: 'posten', id: v.id, knopf: 'Jetzt posten' });
-  });
-  S.videos.filter(v => v.plan.datum >= h && v.plan.datum <= in7 && !hatGepostet(v) && stand(v) !== 'faellig' && !(v.plan.bereit && allesOk(v))).sort(nachTermin).forEach(v => {
-    const fehlt = pruefe(v).filter(p => !p.ok).map(p => p.kurz);
-    aus.push({ art: '', titel: `${v.titel} geht ${relTag(v.plan.datum)} raus`, text: fehlt.length ? `Es fehlt noch: ${fehlt.join(', ')}.` : 'Alles da. Nur noch auf „Bereit“ setzen.', akt: 'auf', id: v.id, knopf: 'Öffnen' });
-  });
-  const geplant = mitTermin().filter(v => v.plan.datum >= h);
-  if (!S.videos.some(v => v.plan.datum)) {
-    aus.push({ art: '', titel: 'Noch kein Video hat einen Termin', text: 'Verteile die Videos in einem Schritt auf Tage. Danach kannst du im Kalender schieben.', akt: 'verteilen', knopf: 'Termine verteilen' });
-  } else if (geplant.length) {
-    const belegt = new Set(geplant.map(v => v.plan.datum)), ende = geplant[geplant.length - 1].plan.datum, luecken = [];
-    for (let i = 0; i < 14; i++) { const d = iso(plusTage(new Date(), i)); if (d > ende) break; if (!belegt.has(d)) luecken.push(fmtKurz.format(tag(d))); }
-    if (luecken.length) aus.push({ art: 'leis', titel: `${luecken.length} ${luecken.length === 1 ? 'Tag' : 'Tage'} ohne Video in den nächsten zwei Wochen`, text: luecken.slice(0, 6).join(', ') + (luecken.length > 6 ? ' …' : ''), akt: 'geh', ziel: '#/kalender', knopf: 'Kalender' });
-    let lauf = 1;
-    for (let i = 1; i < geplant.length; i++) {
-      lauf = geplant[i].saeule === geplant[i - 1].saeule ? lauf + 1 : 1;
-      if (lauf === 3) { aus.push({ art: 'leis', titel: `Dreimal ${SAEULEN[geplant[i].saeule]} hintereinander`, text: `${fmtKurz.format(tag(geplant[i - 2].plan.datum))} bis ${fmtKurz.format(tag(geplant[i].plan.datum))}. Ein anderes Thema dazwischen hält den Mix frisch.`, akt: 'geh', ziel: '#/kalender', knopf: 'Kalender' }); break; }
-    }
-  }
-  const ohne = S.videos.filter(v => !v.frei && schnitt(v) === 'fehlt').length;
-  if (ohne) aus.push({ art: 'leis', titel: `${ohne} Videos sind noch nicht geschnitten`, text: 'Lade das fertige Video im Beitrag hoch.', akt: 'filter', stand: 'ohne', knopf: 'Ansehen' });
-  return aus;
+function renderNav() {
+  const f = S.videos.filter(v => stand(v) === 'faellig').length;
+  $('#nav').innerHTML = NAV.filter(([k]) => !k || navDa(k)).map(([k, t]) => k
+    ? `<a href="#/${k}" ${S.seite === k ? 'class="an" aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${k === 'beitraege' && f ? `<em title="überfällig">${f}</em>` : ''}</a>`
+    : `<div class="nav-t">${t}</div>`).join('');
+  $('#seiteFuss').innerHTML = `<span data-ab="${AB.zustand}">${abText()}</span>`;
+  const b = bereich(S.seite);
+  $('#leiste').innerHTML = [['uebersicht', 'Start'], ['beitraege', 'Beiträge'], ['+'], [navDa('zahlen') ? 'zahlen' : 'auswertung', 'Zahlen'], ['einstellungen', 'Einstellungen']].map(([k, t]) => {
+    if (k === '+') return `<button class="l-plus" data-akt="schnell" aria-label="Neu anlegen">${icon('plus')}</button>`;
+    const an = k === S.seite || (b && b[0] === t);
+    return `<button data-akt="leiste" data-k="${k}" ${an ? 'class="an" aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${k === 'beitraege' && f ? `<em>${f}</em>` : ''}</button>`;
+  }).join('');
+}
+AKT.leiste = z => { if (S.seite === z.dataset.k) window.scrollTo({ top: 0, behavior: 'smooth' }); else location.hash = '#/' + z.dataset.k; };
+
+function kopf(s) {
+  const b = bereich(S.seite), unter = s.unter?.() || '', rechts = s.rechts?.() || '';
+  const reiter = b ? b[1].filter(([k]) => navDa(k)) : [];
+  return `<header class="kopf"><div class="kopf-t">${b ? `<h1 class="nur-schmal">${b[0]}</h1><h1 class="nur-breit">${esc(s.titel)}</h1>` : `<h1>${esc(s.titel)}</h1>`}${unter ? `<p>${unter}</p>` : ''}</div>
+    ${reiter.length > 1 ? `<nav class="reiter nur-schmal" aria-label="${b[0]}">${reiter.map(([k, t]) => `<a href="#/${k}" ${S.seite === k ? 'class="an" aria-current="page"' : ''}>${t}</a>`).join('')}</nav>` : ''}
+    ${rechts ? `<div class="kopf-r">${rechts}</div>` : ''}</header>`;
+}
+function render() {
+  renderNav();
+  const s = SEITEN[S.seite];
+  document.title = `${s.kurz || s.titel} · hinoko`;
+  $('#inhalt').innerHTML = startHinweis() + kopf(s) + s.render();
+  s.nach?.();
+  const n = S.videos.filter(v => stand(v) === 'faellig').length;
+  try { (n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.())?.catch(() => {}); } catch { /* nicht unterstützt */ }
 }
 
-/* Die Übersicht steht in glas.js. */
+/* ---------- gemeinsame Bausteine ---------- */
 
-AKT.filter =z => { S.fStand = z.dataset.stand; S.fSaeule = ''; location.hash = '#/beitraege'; };
+const bild = (v, klasse = '') => `<span class="bild ${klasse} ${thumb(v.plan.cover) ? '' : 'ohne'}" ${bg(v.plan.cover)}>${thumb(v.plan.cover) ? '' : icon(v.art)}</span>`;
+const saeule = v => v.saeule === 'fr' ? '' : `<i class="punkt" style="background:var(--${v.saeule})"></i>${esc(SAEULEN[v.saeule])}`;
+const wann = v => v.plan.datum ? `${fmtTag.format(tag(v.plan.datum))}${v.plan.zeit ? ' · ' + v.plan.zeit : ''}` : 'Ohne Termin';
+const standPille = v => `<span class="stand ${stand(v)}">${STAND[stand(v)]}</span>`;
+function zeile(v) {
+  const st = stand(v), f = fehlt(v).filter(x => x !== 'Termin'), an = S.wahl.has(v.id);
+  const rest = st === 'gepostet' ? (hatZahlen(v) ? `${fmtZahl(summe(v, 'aufrufe'))} Aufrufe` : 'Zahlen fehlen') : f.length ? `Fehlt: ${f.join(', ')}` : st === 'entwurf' ? 'Alles da' : '';
+  return `<div class="z ${an ? 'gewaehlt' : ''}" data-akt="${S.wahlAn ? 'waehl' : 'auf'}" data-id="${v.id}" tabindex="0" role="${S.wahlAn ? 'checkbox' : 'button'}" ${S.wahlAn ? `aria-checked="${an}"` : ''} aria-label="${esc(v.titel)}">
+    ${S.wahlAn ? '<i class="haken"></i>' : ''}${bild(v)}<div class="z-t"><b>${esc(v.titel)}</b><span>${esc(v.art)}${v.saeule === 'fr' ? '' : ' · ' + saeule(v)}</span></div>
+    <div class="z-d"><span>${wann(v)}</span>${v.plan.datum ? `<small>${relTag(v.plan.datum)}</small>` : ''}</div><div class="z-s">${standPille(v)}${rest ? `<small>${esc(rest)}</small>` : ''}</div></div>`;
+}
+
+/* ================= Start ================= */
+
+const offeneMitTermin = () => S.videos.filter(v => v.plan.datum && !hatGepostet(v)).sort(nachTermin);
+const ideen = () => S.videos.filter(v => !v.plan.datum && !hatGepostet(v)).sort((a, b) => b.nr - a.nr);
+const in28 = () => { const ab = iso(plusTage(new Date(), -27)); return S.videos.filter(v => hatGepostet(v) && gepostetAm(v) >= ab); };
+/* Sendetage der nächsten zwei Wochen, an denen noch nichts geplant ist */
+function freieTage() {
+  const belegt = new Set(S.videos.map(v => v.plan.datum)), aus = [];
+  for (let i = 0; i < 14; i++) { const d = plusTage(new Date(), i); if (sendetage().includes(wtag(d)) && !belegt.has(iso(d))) aus.push(iso(d)); }
+  return aus;
+}
+/* Was als Nächstes zu tun ist. „ohne“ steht schon groß oben auf der Startseite. */
+function brauchtDich(ohne) {
+  const aus = [], in7 = iso(plusTage(new Date(), 7)), h = heute();
+  for (const v of offeneMitTermin()) {
+    if (v === ohne) continue;
+    const st = stand(v), f = fehlt(v);
+    if (st === 'faellig') aus.push({ titel: v.titel, text: `Überfällig seit ${fmtTag.format(tag(v.plan.datum))}`, akt: 'posten', id: v.id, knopf: 'Posten', heiss: true });
+    else if (v.plan.datum <= in7 && f.length) aus.push({ titel: v.titel, text: `${gross(relTag(v.plan.datum))}. Fehlt noch: ${f.join(', ')}`, akt: 'auf', id: v.id, knopf: 'Öffnen' });
+    else if (v.plan.datum <= in7 && st === 'entwurf') aus.push({ titel: v.titel, text: `${gross(relTag(v.plan.datum))}. Alles da, nur noch freigeben`, akt: 'sofortBereit', id: v.id, knopf: 'Freigeben' });
+  }
+  S.videos.filter(v => hatGepostet(v) && !hatZahlen(v) && v.art !== 'Story' && v.plan.datum && abstand(v.plan.datum) <= -3 && abstand(v.plan.datum) > -45).sort(nachTermin)
+    .forEach(v => aus.push({ titel: v.titel, text: 'Gepostet, aber noch ohne Zahlen', akt: 'zahlenEin', id: v.id, knopf: 'Eintragen' }));
+  const frei = freieTage();
+  if (S.videos.length && frei.length) aus.push({ titel: `${mehrzahl(frei.length, 'freier Sendetag', 'freie Sendetage')}`, text: frei.slice(0, 3).map(d => fmtTag.format(tag(d))).join(', ') + (frei.length > 3 ? ' …' : ''), akt: 'tagWahl', datum: frei[0], knopf: 'Füllen' });
+  const f = S.konten.ig?.folger || [], letzter = f.length ? f.map(x => x.d).sort().pop() : '';
+  if (S.videos.some(hatGepostet) && (!letzter || abstand(letzter) < -30)) aus.push({ titel: 'Followerzahl', text: letzter ? `Zuletzt eingetragen am ${fmtKurz.format(tag(letzter))}` : 'Noch nie eingetragen', akt: 'follower', knopf: 'Eintragen' });
+  if (S.finanzen) { const a = fiListe('ausgaben')[0]?.d; if (a && abstand(a) < -40) aus.push({ titel: 'Ausgaben', text: `Seit dem ${fmtKurz.format(tag(a))} ist nichts erfasst`, akt: 'geh', ziel: '#/finanzen', knopf: 'Ansehen' }); }
+  return aus;
+}
+const brZeile = b => `<li><div><b>${esc(b.titel)}</b><span>${esc(b.text)}</span></div><button class="knopf klein ${b.heiss ? '' : 'leise'}" data-akt="${b.akt}" ${b.id ? `data-id="${b.id}"` : ''} ${b.ziel ? `data-ziel="${b.ziel}"` : ''} ${b.datum ? `data-datum="${b.datum}"` : ''}>${b.knopf}</button></li>`;
+
+function stHeld(v) {
+  if (!v) {
+    const l = ideen().length;
+    return `<section class="held st-held leerheld"><div><span class="sh-label">Als Nächstes</span><h2>${S.videos.length ? 'Gerade ist nichts geplant' : 'Womit fängst du an?'}</h2>
+      <p>${l ? `${mehrzahl(l, 'Entwurf wartet', 'Entwürfe warten')} auf einen Termin.` : 'Halte die erste Idee fest. Ein Titel genügt, der Rest kommt später.'}</p>
+      <div class="reihe">${l ? '<button class="knopf" data-akt="verteilen">Termine verteilen</button><button class="knopf hell" data-akt="neu">Neue Idee</button>' : '<button class="knopf" data-akt="neu">Idee festhalten</button>'}</div></div></section>`;
+  }
+  const st = stand(v), f = fehlt(v), n = abstand(v.plan.datum), zeit = v.plan.zeit ? ` um ${v.plan.zeit} Uhr` : '';
+  const text = st === 'faellig' ? `War für ${n === 0 ? 'heute' : n === -1 ? 'gestern' : fmtLang.format(tag(v.plan.datum))}${zeit} geplant.`
+    : `${n < 2 ? gross(relTag(v.plan.datum)) : gross(fmtLang.format(tag(v.plan.datum)))}${zeit}${n >= 2 ? `, ${relTag(v.plan.datum)}` : ''}.`;
+  const lage = f.length ? `Es fehlt noch: ${f.join(', ')}.` : st === 'entwurf' ? 'Alles da, nur noch freigeben.' : st === 'bereit' ? 'Alles ist bereit.' : '';
+  const knopf = !f.length && (st === 'faellig' || (n === 0 && st === 'bereit')) ? `<button class="knopf" data-akt="posten" data-id="${v.id}">Jetzt posten</button><button class="knopf hell" data-akt="auf" data-id="${v.id}">Öffnen</button>`
+    : f.length ? `<button class="knopf" data-akt="auf" data-id="${v.id}">Weitermachen</button>`
+    : st === 'entwurf' ? `<button class="knopf" data-akt="sofortBereit" data-id="${v.id}">Freigeben</button><button class="knopf hell" data-akt="auf" data-id="${v.id}">Öffnen</button>`
+    : `<button class="knopf" data-akt="auf" data-id="${v.id}">Öffnen</button>`;
+  return `<section class="held st-held"><button class="st-bild" data-akt="auf" data-id="${v.id}" aria-label="${esc(v.titel)} öffnen">${bild(v)}</button>
+    <div><span class="sh-label">${st === 'faellig' ? 'Überfällig' : 'Als Nächstes'}</span><h2>${esc(v.titel)}</h2><p>${text}${lage ? `<br>${esc(lage)}` : ''}</p><div class="reihe">${knopf}</div></div></section>`;
+}
+function stTage() {
+  let h = '';
+  for (let i = 0; i < 14; i++) {
+    const d = plusTage(new Date(), i), k = iso(d), l = S.videos.filter(v => v.plan.datum === k).sort(nachTermin), v = l[0], frei = !v && sendetage().includes(wtag(d));
+    h += `<button class="tg ${i ? '' : 'heute'} ${frei ? 'frei' : ''}" data-akt="${v ? 'auf' : 'tagWahl'}" ${v ? `data-id="${v.id}"` : ''} data-datum="${k}" aria-label="${fmtLang.format(d)}: ${v ? `${esc(v.titel)}, ${STAND[stand(v)]}` : 'frei, Beitrag einplanen'}">
+      <small>${WT[wtag(d)]}</small><b>${d.getDate()}</b>${v ? bild(v) : `<span class="bild leer">${frei ? icon('plus') : ''}</span>`}${v ? `<i class="lage ${stand(v)}"></i>` : ''}${l.length > 1 ? `<em>${l.length}</em>` : ''}</button>`;
+  }
+  return h;
+}
+function stZahlen() {
+  const n = in28().length, soll = MARKE.ziel28 || 12, aus = [];
+  if (S.shop && S.finanzen) {
+    const z = naechstesZiel(), b = beutelSchnitt(), m = shopMonate().pop();
+    aus.push(['#/ziele', 'Beutel im Monat', komma(b, Number.isInteger(b) ? 0 : 1), `Ziel ${z.beutel} bis Ende ${mLang(z.bis)}`, b / z.beutel]);
+    aus.push(['#/zahlen', `Umsatz im ${mLang(m.m).split(' ')[0]}`, eur(m.umsatz || 0), `${mehrzahl(m.bestellungen || 0, 'Bestellung', 'Bestellungen')}, Stand ${fmtKurz.format(tag(shopStand(m.m)))}`]);
+  }
+  aus.push(['#/auswertung', 'Beiträge in 28 Tagen', n, `Ziel ${soll}`, n / soll]);
+  return aus.map(([u, t, w, s, p]) => `<a class="sh-karte" href="${u}"><span class="sh-label">${t}</span><strong>${w}</strong>${p === undefined ? '' : `<span class="sh-spur"><i style="width:${Math.min(100, p * 100)}%"></i></span>`}<span class="sh-neben">${s}</span></a>`).join('');
+}
+SEITEN.uebersicht = {
+  get titel() { return `${gruss()}${MARKE.vorname ? ', ' + MARKE.vorname : ''}`; }, kurz: 'Start',
+  unter: () => `${fmtLang.format(new Date())}${MARKE.saison ? `<span class="saison">${esc(MARKE.saison.name)}</span>` : ''}`,
+  render() {
+    const v = offeneMitTermin()[0], br = brauchtDich(v), l = ideen(), n = S.alleAufgaben ? 99 : 4;
+    return `<div class="st">
+      ${stHeld(v)}
+      <section class="sh-karte st-br"><h2>Zu tun</h2>${br.length ? `<ul class="br">${br.slice(0, n).map(brZeile).join('')}</ul>${br.length > n ? `<button class="sh-link" data-akt="alleAufgaben">${br.length - n} weitere zeigen</button>` : ''}` : '<p class="ruhig">Nichts offen. Schön.</p>'}</section>
+      <section class="st-tage"><div class="abschnitt"><h2>Die nächsten zwei Wochen</h2><a class="sh-link" href="#/kalender">Kalender</a></div><div class="tage">${stTage()}</div></section>
+      <section class="st-zahl">${stZahlen()}</section>
+      ${S.eingang.length ? `<section class="st-ein"><div class="abschnitt"><h2>Vorschläge</h2><span class="ruhig">${S.eingang.length}</span></div><div class="vorschlaege">${S.eingang.slice(0, 6).map(x => `<button class="vs" data-akt="eingang" data-id="${esc(x.id)}"><small>${esc([x.art, SAEULEN[x.saeule]].filter(Boolean).join(' · '))}</small><b>${esc(x.titel)}</b><span>${esc((x.caption || x.notiz || '').slice(0, 140))}</span></button>`).join('')}</div></section>` : ''}
+      <section class="st-ideen"><div class="abschnitt"><h2>Ideen und Entwürfe</h2><button class="sh-link" data-akt="neu">Neue Idee</button></div>
+        ${l.length ? `<div class="liste">${l.slice(0, 5).map(zeile).join('')}</div>${l.length > 5 ? `<button class="sh-link" data-akt="filter" data-stand="ohne">Alle ${l.length} zeigen</button>` : ''}` : '<p class="ruhig">Noch keine. Ideen ohne Termin sammeln sich hier.</p>'}</section></div>`;
+  },
+};
+AKT.alleAufgaben = () => { S.alleAufgaben = true; bleib(); };
+AKT.filter = z => { S.fStand = z.dataset.stand; S.fSaeule = ''; S.suche = ''; location.hash = '#/beitraege'; };
+AKT.sofortBereit = z => { const v = S.videos.find(x => x.id === z.dataset.id); v.plan.bereit = true; merke(v, 'Freigegeben'); speichern(v, true); bleib(); toast(`${v.titel} ist bereit.`); };
+
+/* Vorbereitete Beiträge aus eingang.json im privaten Repository */
+AKT.eingang = async z => {
+  const x = S.eingang.find(y => y.id === z.dataset.id); if (!x) return;
+  const w = await dialog(`<form method="dialog"><h2>${esc(x.titel)}</h2><p class="ruhig">${esc([x.art, SAEULEN[x.saeule], x.datum && /^\d{4}-\d\d-\d\d$/.test(x.datum) ? fmtTag.format(tag(x.datum)) : ''].filter(Boolean).join(' · '))}</p>
+    ${x.caption ? `<p class="text">${esc(x.caption)}</p>` : ''}${x.notiz ? `<p class="text ruhig">${esc(x.notiz)}</p>` : ''}
+    <div class="reihe ende"><button class="knopf leise" value="weg">Verwerfen</button><button class="knopf" value="ja">Übernehmen</button></div></form>`, 'breit');
+  if (w === 'weg') { const e = S.einstellungen.eingang ??= {}; (e.weg ??= []).push(x.id); S.eingang = S.eingang.filter(y => y !== x); speichereEinstellungen(); bleib(); return; }
+  if (w !== 'ja') return;
+  const datum = /^\d{4}-\d\d-\d\d$/.test(x.datum || '') && x.datum >= heute() ? x.datum : '';
+  try { const j = await sende('/api/frei', { ...x, id: eingangId(x), datum, zeit: datum ? x.zeit || S.einstellungen.zeit || '18:00' : '' });
+    for (const b of AB.cfg ? [].concat(x.bild || []) : []) {   // Bilder liegen im Ordner eingang/ desselben Repositorys
+      try { const r = await gh('/contents/' + ghPfad('eingang/' + b), { headers: { Accept: 'application/vnd.github.raw+json' } }); await sende(`/api/medien/${j.id}?name=${encodeURIComponent(b)}`, new Blob([await r.blob()], { type: /\.png$/i.test(b) ? 'image/png' : 'image/jpeg' }), true); } catch (e) { toast(`${b}: ${e.message}`); }
+    }
+    await neuLaden();
+    const v = S.videos.find(y => y.id === j.id); if (v && !v.plan.cover && v.art !== 'Reel' && medien(v)[0]?.typ === 'bild') { v.plan.cover = medien(v)[0].p; speichern(v, true); }
+    bleib(); oeffne(j.id); } catch (e) { toast(e.message); }
+};
 
 /* ================= Beiträge ================= */
 
-function gefiltert() {
+const GRUPPEN = [['faellig', 'Überfällig'], ['plan', 'Geplant'], ['ohne', 'Ohne Termin'], ['weg', 'Gepostet']];
+const gruppe = v => hatGepostet(v) ? 'weg' : stand(v) === 'faellig' ? 'faellig' : v.plan.datum ? 'plan' : 'ohne';
+function gefiltert(stufe = S.fStand) {
   const s = S.suche.trim().toLowerCase();
-  return S.videos.filter(v => {
-    if (S.fSaeule && v.saeule !== S.fSaeule) return false;
-    if (s && !(`${v.nr} ${v.titel}`.toLowerCase().includes(s) || (s.length > 2 && (v.plan.caption || '').toLowerCase().includes(s)))) return false;
-    const st = stand(v);
-    if (S.fStand === 'alle') return true;
-    if (S.fStand === 'ohne') return schnitt(v) !== 'fertig';
-    if (S.fStand === 'gepostet') return st === 'gepostet' || st === 'teil';
-    return st === S.fStand;
-  }).sort(S.bSort === 'termin' ? (a, b) => (!a.plan.datum - !b.plan.datum) || nachTermin(a, b) : (a, b) => a.nr - b.nr);
+  const l = S.videos.filter(v => (stufe === 'alle' || gruppe(v) === stufe) && (!S.fSaeule || v.saeule === S.fSaeule) && (!s || `${v.titel} ${v.art} ${caption(v)} ${v.plan.notiz || ''}`.toLowerCase().includes(s)));
+  const rang = v => GRUPPEN.findIndex(([k]) => k === gruppe(v));
+  return l.sort((a, b) => rang(a) - rang(b) || (gruppe(a) === 'weg' ? nachTermin(b, a) : gruppe(a) === 'ohne' ? b.nr - a.nr : nachTermin(a, b)));
 }
-function renderRaster(liste) {
-  return `<div class="raster ${S.wahl.size ? 'auswahl-an' : ''}">${liste.map(v => {
-    const st = stand(v);
-    return `<div class="karte ${S.wahl.has(v.id) ? 'gewaehlt' : ''}" data-akt="auf" data-id="${v.id}" tabindex="0" role="button" aria-label="${esc(v.titel)}">
-      <div class="bild ${v.plan.cover ? '' : 'leer'}" ${bg(v.plan.cover, 360)}>${v.plan.cover ? '' : `<span class="name">${esc(v.titel)}</span>`}<span class="nr">${v.nr}</span><span class="stand ${st}">${STAND[st]}</span>
-        <span class="haken" data-akt="waehl" data-id="${v.id}" title="Auswählen">✓</span></div>
-      <div class="unten"><div class="t">${punkt(v.saeule)}${esc(v.titel)}</div>${wann(v)}<div class="marken">${marken(v)}</div></div></div>`;
-  }).join('')}</div>`;
-}
-function renderListe(liste) {
-  return `<table class="liste"><thead><tr><th><input type="checkbox" data-wechsel="waehlAlle" ${liste.length && liste.every(v => S.wahl.has(v.id)) ? 'checked' : ''} aria-label="Alle auswählen"></th><th>Nr.</th><th></th><th>Titel</th><th>Termin</th><th>Stand</th><th>Video und Plattformen</th><th>Caption</th></tr></thead><tbody>${liste.map(v => {
-    const st = stand(v);
-    return `<tr data-akt="auf" data-id="${v.id}" tabindex="0" class="${S.wahl.has(v.id) ? 'gewaehlt' : ''}"><td data-akt="nix"><input type="checkbox" data-wechsel="waehlEins" data-id="${v.id}" ${S.wahl.has(v.id) ? 'checked' : ''} aria-label="Auswählen"></td><td>${v.nr}</td><td><div class="mini" ${bg(v.plan.cover, 120)}></div></td>
-      <td><b>${punkt(v.saeule)} ${esc(v.titel)}</b></td><td>${wann(v)}</td><td><span class="stand ${st}">${STAND[st]}</span></td>
-      <td><div class="marken">${marken(v)}</div></td><td><div class="cap">${esc((v.plan.caption || '').split('\n')[0])}</div></td></tr>`;
-  }).join('')}</tbody></table>`;
+function beitragsListe() {
+  const l = gefiltert();
+  if (!l.length) return `<div class="leer"><b>${S.videos.length ? 'Nichts gefunden' : 'Noch keine Beiträge'}</b><p>${S.videos.length ? 'Kein Beitrag passt zu Suche und Filter.' : 'Halte die erste Idee fest. Ein Titel genügt.'}</p>${S.videos.length ? '<button class="knopf leise" data-akt="filterWeg">Filter zurücksetzen</button>' : '<button class="knopf" data-akt="neu">Idee festhalten</button>'}</div>`;
+  return GRUPPEN.map(([k, t]) => { const g = l.filter(v => gruppe(v) === k); return g.length ? `<section class="gruppe"><h2>${t}<span>${g.length}</span></h2><div class="liste">${g.map(zeile).join('')}</div></section>` : ''; }).join('');
 }
 SEITEN.beitraege = {
   titel: 'Beiträge',
-  vorzeile: () => `${S.videos.length} Beiträge · ${PLS.map(k => PL[k].name).join(', ')}`,
+  rechts: () => S.videos.length ? `<button class="knopf leise" data-akt="wahlAn">${S.wahlAn ? 'Fertig' : 'Auswählen'}</button>` : '',
   render() {
-    const n = f => S.videos.filter(f).length;
-    const chips = [['alle', 'Alle', S.videos.length], ['entwurf', 'Entwurf', n(v => stand(v) === 'entwurf')], ['bereit', 'Bereit', n(v => stand(v) === 'bereit')],
-      ['faellig', 'Überfällig', n(v => stand(v) === 'faellig')], ['gepostet', 'Gepostet', n(v => ['gepostet', 'teil'].includes(stand(v)))], ['ohne', 'Ohne fertiges Video', n(v => schnitt(v) !== 'fertig')]];
-    const liste = gefiltert();
-    [...S.wahl].forEach(id => { if (!S.videos.some(v => v.id === id)) S.wahl.delete(id); });
-    return `<div class="leiste"><div class="chips">${chips.map(([k, t, w]) => `<button class="chip ${S.fStand === k ? 'an' : ''}" data-akt="fStand" data-stand="${k}">${t}<b>${w}</b></button>`).join('')}
-        ${Object.entries(SAEULEN).filter(([k]) => S.videos.some(v => v.saeule === k)).map(([k, t], i) => `<button class="chip ${i ? '' : 'trenner'} ${S.fSaeule === k ? 'an' : ''}" data-akt="fSaeule" data-saeule="${k}">${punkt(k)}&nbsp; ${t}</button>`).join('')}</div>
-      <span class="luft"></span>
-      <select data-wechsel="bSort" aria-label="Sortieren"><option value="nr" ${S.bSort === 'nr' ? 'selected' : ''}>Reihenfolge 1 bis ${S.videos.length}</option><option value="termin" ${S.bSort === 'termin' ? 'selected' : ''}>Nach Termin</option></select>
-      <div class="umschalt"><button class="${S.bAnsicht === 'raster' ? 'an' : ''}" data-akt="bAnsicht" data-art="raster">Raster</button><button class="${S.bAnsicht === 'liste' ? 'an' : ''}" data-akt="bAnsicht" data-art="liste">Liste</button></div></div>
-      ${liste.length ? (S.bAnsicht === 'liste' ? renderListe(liste) : renderRaster(liste)) : '<div class="leer"><b>Nichts gefunden</b>Kein Beitrag passt zu diesem Filter.</div>'}
-      ${S.wahl.size ? `<div class="sammel"><b>${S.wahl.size} gewählt</b>
-        <button class="knopf leise klein-k" data-akt="schieb" data-n="-1">1 Tag früher</button><button class="knopf leise klein-k" data-akt="schieb" data-n="1">1 Tag später</button><button class="knopf leise klein-k" data-akt="schieb" data-n="7">1 Woche später</button>
-        <button class="knopf leise klein-k" data-akt="sammelTerminWeg">Termin entfernen</button>
-        ${PLS.map(k => `<button class="knopf leise klein-k" data-akt="sammelPl" data-pl="${k}" title="${PL[k].name} für die Auswahl an- oder ausschalten">${PL[k].kurz} an/aus</button>`).join('')}
-        <span class="luft"></span><button class="knopf klein-k" data-akt="wahlWeg">Auswahl aufheben</button></div>` : ''}`;
+    const n = k => gefiltert(k).length, da = Object.entries(SAEULEN).filter(([k]) => S.videos.some(v => v.saeule === k));
+    return `${S.videos.length ? `<div class="werkzeug"><label class="suche">${icon('lupe')}<input type="search" data-ein="suche" value="${esc(S.suche)}" placeholder="Suchen" aria-label="Beiträge suchen"></label>
+        <div class="chips">${[['alle', 'Alle'], ...GRUPPEN].filter(([k]) => k === 'alle' || S.fStand === k || n(k)).map(([k, t]) => `<button class="chip ${S.fStand === k ? 'an' : ''}" aria-pressed="${S.fStand === k}" data-akt="fStand" data-stand="${k}">${t}</button>`).join('')}
+        ${da.length > 1 ? `<select class="chip ${S.fSaeule ? 'an' : ''}" data-wechsel="fSaeule" aria-label="Nach Säule filtern"><option value="">Alle Säulen</option>${da.map(([k, t]) => `<option value="${k}" ${S.fSaeule === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}</div></div>` : ''}
+      <div id="bListe">${beitragsListe()}</div>
+      ${S.wahlAn ? `<div class="sammel"><b>${S.wahl.size} gewählt</b><button class="knopf klein leise" data-akt="schieb" data-n="-1">1 Tag früher</button><button class="knopf klein leise" data-akt="schieb" data-n="1">1 Tag später</button><button class="knopf klein leise" data-akt="schieb" data-n="7">1 Woche später</button><button class="knopf klein leise" data-akt="sammelTerminWeg">Termin entfernen</button></div>` : ''}`;
   },
 };
-AKT.nix = () => {};
-AKT.fStand = z => { S.fStand = z.dataset.stand; render(); };
-AKT.fSaeule = z => { S.fSaeule = S.fSaeule === z.dataset.saeule ? '' : z.dataset.saeule; render(); };
-AKT.bAnsicht = z => { S.bAnsicht = z.dataset.art; render(); };
-EIN.bSort = z => { S.bSort = z.value; render(); };
-AKT.waehl = z => { const id = z.dataset.id; S.wahl.has(id) ? S.wahl.delete(id) : S.wahl.add(id); render(); };
-EIN.waehlEins = z => AKT.waehl(z);
-EIN.waehlAlle = z => { gefiltert().forEach(v => z.checked ? S.wahl.add(v.id) : S.wahl.delete(v.id)); render(); };
-AKT.wahlWeg = () => { S.wahl.clear(); render(); };
-const gewaehlt = () => S.videos.filter(v => S.wahl.has(v.id));
+EIN.suche = z => { S.suche = z.value; $('#bListe').innerHTML = beitragsListe(); };
+EIN.fSaeule = z => { S.fSaeule = z.value; bleib(); };
+AKT.fStand = z => { S.fStand = z.dataset.stand; bleib(); };
+AKT.filterWeg = () => { S.fStand = 'alle'; S.fSaeule = S.suche = ''; bleib(); };
+AKT.wahlAn = () => { S.wahlAn = !S.wahlAn; S.wahl.clear(); bleib(); };
+AKT.waehl = z => { const id = z.dataset.id; S.wahl.has(id) ? S.wahl.delete(id) : S.wahl.add(id); bleib(); $(`.z[data-id="${id}"]`)?.focus({ preventScroll: true }); };
+const gewaehlt = () => S.videos.filter(v => S.wahl.has(v.id) && v.plan.datum && !hatGepostet(v));
 AKT.schieb = async z => {
-  const n = Number(z.dataset.n), l = gewaehlt().filter(v => v.plan.datum && !hatGepostet(v));
-  if (!l.length) return toast('In der Auswahl hat kein offenes Video einen Termin.');
+  const n = Number(z.dataset.n), l = gewaehlt();
+  if (!l.length) return toast(S.wahl.size ? 'Die gewählten Beiträge haben keinen offenen Termin.' : 'Wähle zuerst Beiträge aus.');
   l.forEach(v => { v.plan.datum = iso(plusTage(tag(v.plan.datum), n)); merke(v, 'Termin verschoben'); });
-  render(); await speichereViele(l); toast(`${l.length} ${l.length === 1 ? 'Termin' : 'Termine'} verschoben.`);
+  bleib(); await speichereViele(l); toast(`${mehrzahl(l.length, 'Termin', 'Termine')} verschoben.`);
 };
 AKT.sammelTerminWeg = async () => {
-  const l = gewaehlt().filter(v => v.plan.datum && !hatGepostet(v));
+  const l = gewaehlt(); if (!l.length) return toast(S.wahl.size ? 'Die gewählten Beiträge haben keinen offenen Termin.' : 'Wähle zuerst Beiträge aus.');
   l.forEach(v => { v.plan.datum = ''; v.plan.zeit = ''; merke(v, 'Termin entfernt'); });
-  render(); await speichereViele(l); toast(`${l.length} ${l.length === 1 ? 'Termin' : 'Termine'} entfernt.`);
-};
-AKT.sammelPl = async z => {
-  const k = z.dataset.pl, l = gewaehlt().filter(v => !v.plan.gepostet[k]), an = l.some(v => !v.plan.pl[k].an);
-  l.forEach(v => { v.plan.pl[k].an = an; merke(v, `${PL[k].name} ${an ? 'an' : 'aus'}`); });
-  render(); await speichereViele(l); toast(`${PL[k].name} für ${l.length} Beiträge ${an ? 'an' : 'aus'}.`);
+  bleib(); await speichereViele(l); toast(`${mehrzahl(l.length, 'Termin', 'Termine')} entfernt.`);
 };
 
 /* ================= Kalender ================= */
 
-function kalTag(d, liste, fremd) {
-  const k = iso(d), da = liste.filter(v => v.plan.datum === k).sort(nachTermin);
-  return `<div class="tag ${fremd ? 'fremd' : ''} ${k === heute() ? 'heute' : ''}" data-datum="${k}"><span class="n"><span>${S.kalArt === 'woche' ? fmtTag.format(d) : d.getDate() + '.'}</span><button data-akt="tagWahl" data-datum="${k}" title="Beitrag auf diesen Tag legen">+</button></span>${da.map(v => kalKarte(v)).join('')}</div>`;
+const kalKarte = v => `<button class="kalk ${stand(v)}" draggable="${!hatGepostet(v)}" data-akt="auf" data-id="${v.id}" aria-label="${esc(v.titel)}, ${wann(v)}, ${STAND[stand(v)]}">${bild(v)}<span><b>${esc(v.titel)}</b><small>${v.plan.zeit || esc(v.art)}</small></span><i class="lage ${stand(v)}"></i></button>`;
+function kalTag(d, fremd) {
+  const k = iso(d), da = S.videos.filter(v => v.plan.datum === k).sort(nachTermin), frei = !da.length && k >= heute() && sendetage().includes(wtag(d));
+  return `<div class="tag ${fremd ? 'fremd' : ''} ${k === heute() ? 'heute' : ''} ${k < heute() ? 'war' : ''} ${frei ? 'frei' : ''} ${da.length > 1 ? 'mehrere' : ''}" data-datum="${k}"><span class="n">${d.getDate()}</span>${da.map(kalKarte).join('')}${da.length || k < heute() ? '' : `<button class="tag-plus" data-akt="tagWahl" data-datum="${k}" aria-label="${fmtLang.format(d)}: Beitrag einplanen">${icon('plus')}</button>`}</div>`;
 }
 SEITEN.kalender = {
   titel: 'Kalender',
-  vorzeile: () => `${S.videos.filter(v => v.plan.datum).length} von ${S.videos.length} mit Termin`,
+  rechts: () => ideen().length ? '<button class="knopf leise" data-akt="verteilen">Termine verteilen</button>' : '',
   render() {
-    const liste = S.fSaeule ? S.videos.filter(v => v.saeule === S.fSaeule) : S.videos;
-    if (!S.monat) {
-      const h = heute(), naechster = mitTermin().find(v => v.plan.datum >= h) || mitTermin()[0];
-      const d = naechster ? tag(naechster.plan.datum) : new Date();
-      S.monat = new Date(d.getFullYear(), d.getMonth(), 1); S.woche = montag(d);
-    }
-    let zellen = '', titel;
-    if (S.kalArt === 'woche') {
-      titel = `${fmtKurz.format(S.woche)} bis ${fmtKurz.format(plusTage(S.woche, 6))}${S.woche.getFullYear()}`.replace(/(\d{4})$/, ' $1');
-      for (let i = 0; i < 7; i++) zellen += kalTag(plusTage(S.woche, i), liste, false);
-    } else {
-      const m = S.monat, start = montag(m), letzter = new Date(m.getFullYear(), m.getMonth() + 1, 0);
-      const wochen = Math.ceil((((m.getDay() + 6) % 7) + letzter.getDate()) / 7);
-      titel = fmtMonat.format(m);
-      zellen = WT.map(t => `<div class="wt">${t}</div>`).join('');
-      for (let i = 0; i < wochen * 7; i++) { const d = plusTage(start, i); zellen += kalTag(d, liste, d.getMonth() !== m.getMonth()); }
-    }
-    const ohne = liste.filter(v => !v.plan.datum);
-    return `<div class="kal-kopf"><button class="rund" data-akt="kalNav" data-r="-1" title="Zurück">‹</button><h2>${titel}</h2><button class="rund" data-akt="kalNav" data-r="1" title="Vor">›</button>
-        <button class="knopf leise klein-k" data-akt="kalHeute">Heute</button>
-        <div class="umschalt"><button class="${S.kalArt === 'monat' ? 'an' : ''}" data-akt="kalArt" data-art="monat">Monat</button><button class="${S.kalArt === 'woche' ? 'an' : ''}" data-akt="kalArt" data-art="woche">Woche</button></div>
-        <span class="luft"></span><button class="knopf" data-akt="verteilen">Termine verteilen</button></div>
-      <p class="klein nur-maus" style="margin:-4px 0 12px">Karte auf einen Tag ziehen. Liegt dort schon ein Video, tauschen die beiden. Der Farbstreifen zeigt die Säule.</p>
-      <div class="kal-wrap"><div class="kal ${S.kalArt}">${zellen}</div>
-      <aside class="ablage tag" data-datum=""><h3>Ohne Termin (${ohne.length})</h3>${ohne.map(v => kalKarte(v)).join('') || '<span class="klein">Alles verteilt.</span>'}</aside></div>`;
+    S.monat ??= new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    const m = S.monat, start = montag(m), letzter = new Date(m.getFullYear(), m.getMonth() + 1, 0), wochen = Math.ceil((wtag(m) + letzter.getDate()) / 7), ohne = ideen();
+    let zellen = WT.map(t => `<div class="wt">${t}</div>`).join('');
+    for (let i = 0; i < wochen * 7; i++) { const d = plusTage(start, i); zellen += kalTag(d, d.getMonth() !== m.getMonth()); }
+    const imMonat = S.videos.filter(v => v.plan.datum?.startsWith(iso(m).slice(0, 7))).sort(nachTermin), jetzt = iso(m).slice(0, 7) === heute().slice(0, 7);
+    return `<div class="kal-kopf"><h2>${fmtMonat.format(m)}</h2>${jetzt ? '' : '<button class="knopf klein leise" data-akt="kalHeute">Heute</button>'}<button class="rund" data-akt="kalNav" data-r="-1" aria-label="Voriger Monat">${icon('links')}</button><button class="rund" data-akt="kalNav" data-r="1" aria-label="Nächster Monat">${icon('rechts')}</button></div>
+      <div class="kal-wrap"><div class="kal">${zellen}</div>
+      <section class="ablage tag" data-datum=""><h2>Ohne Termin</h2>${ohne.map(kalKarte).join('') || '<p class="ruhig">Alles hat einen Termin.</p>'}</section></div>
+      <p class="ruhig nur-breit kal-tipp">Zieh eine Karte auf einen Tag. Liegt dort schon ein Beitrag, tauschen die beiden. Umrandete Tage sind deine Sendetage.</p>
+      ${imMonat.length ? `<section class="gruppe nur-schmal"><h2>Im ${fmtMonat.format(m).split(' ')[0]}</h2><div class="liste">${imMonat.map(zeile).join('')}</div></section>` : ''}`;
   },
 };
-AKT.kalArt = z => { S.kalArt = z.dataset.art; render(); };
-AKT.kalHeute = () => { const d = new Date(); S.monat = new Date(d.getFullYear(), d.getMonth(), 1); S.woche = montag(d); render(); };
-AKT.kalNav = z => {
-  const r = Number(z.dataset.r);
-  if (S.kalArt === 'woche') { S.woche = plusTage(S.woche, 7 * r); S.monat = new Date(S.woche.getFullYear(), S.woche.getMonth(), 1); }
-  else { S.monat = new Date(S.monat.getFullYear(), S.monat.getMonth() + r, 1); S.woche = montag(S.monat); }
-  render();
-};
+AKT.kalHeute = () => { S.monat = null; bleib(); };
+AKT.kalNav = z => { S.monat = new Date(S.monat.getFullYear(), S.monat.getMonth() + Number(z.dataset.r), 1); bleib(); $(`[data-akt=kalNav][data-r="${z.dataset.r}"]`)?.focus({ preventScroll: true }); };
 async function setzeTermin(v, ziel) {
   const alt = v.plan.datum;
-  if (ziel === alt) return;
+  if (ziel === alt || hatGepostet(v)) return;
   const liste = [v];
   if (ziel && alt) S.videos.filter(x => x !== v && x.plan.datum === ziel && !hatGepostet(x)).forEach(x => { x.plan.datum = alt; merke(x, 'Termin getauscht'); liste.push(x); });
   v.plan.datum = ziel;
   if (ziel && !v.plan.zeit) v.plan.zeit = S.einstellungen.zeit || '18:00';
   if (!ziel) v.plan.zeit = '';
   merke(v, ziel ? `Termin: ${fmtKurz.format(tag(ziel))}` : 'Termin entfernt');
-  render();
+  bleib();
   await speichereViele(liste);
 }
 let gezogen = null;
-const inhalt = $('#inhalt');
+const inhalt = $('#inhalt'), zielWeg = () => $$('.tag.ziel').forEach(x => x.classList.remove('ziel'));
 inhalt.addEventListener('dragstart', e => { const k = e.target.closest?.('.kalk'); if (k) { gezogen = k.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', gezogen); } });
-inhalt.addEventListener('dragover', e => { const t = e.target.closest?.('.tag'); if (t && gezogen) { e.preventDefault(); $$('.tag.ziel').forEach(x => x.classList.remove('ziel')); t.classList.add('ziel'); } });
-inhalt.addEventListener('dragend', () => { gezogen = null; $$('.tag.ziel').forEach(x => x.classList.remove('ziel')); });
+inhalt.addEventListener('dragover', e => { const t = e.target.closest?.('.tag'); if (t && gezogen) { e.preventDefault(); zielWeg(); t.classList.add('ziel'); } });
+inhalt.addEventListener('dragend', () => { gezogen = null; zielWeg(); });
 inhalt.addEventListener('drop', e => {
   const t = e.target.closest?.('.tag'); if (!t || !gezogen) return;
   e.preventDefault();
@@ -187,80 +270,56 @@ inhalt.addEventListener('drop', e => {
   if (v) setzeTermin(v, t.dataset.datum);
 });
 
-/* Ein Video auf einen Tag legen */
+/* Einen Tag füllen: Entwurf nehmen, geplanten Beitrag herziehen oder etwas Neues anlegen */
 AKT.tagWahl = async z => {
-  const datum = z.dataset.datum, ohne = S.videos.filter(v => !v.plan.datum && stand(v) !== 'gepostet');
-  if (!ohne.length) return toast('Alle Beiträge haben schon einen Termin. Zieh im Kalender eine Karte auf den Tag.');
-  await dialog(`<form method="dialog"><h2>${fmtLang.format(tag(datum))}</h2><p>Welcher Beitrag soll an diesem Tag raus?</p>
-    <div class="wahl">${ohne.map(v => kalKarte(v, 'tagSetz', `data-datum="${datum}"`)).join('')}</div>
+  const datum = z.dataset.datum, ohne = ideen(), plan = offeneMitTermin().filter(v => v.plan.datum !== datum);
+  const liste = l => l.map(v => `<button value="${v.id}">${bild(v)}<span><b>${esc(v.titel)}</b><small>${esc(v.art)}${v.plan.datum ? ` · ${wann(v)}` : ''}</small></span></button>`).join('');
+  const w = await dialog(`<form method="dialog"><h2>${fmtLang.format(tag(datum))}</h2>
+    <div class="m-wahl"><button value="neu"><span><b>Neuer Beitrag</b><small>Direkt für diesen Tag</small></span></button></div>
+    ${ohne.length ? `<h3>Ohne Termin</h3><div class="m-wahl">${liste(ohne)}</div>` : ''}${plan.length ? `<h3>Hierher verschieben</h3><div class="m-wahl">${liste(plan)}</div>` : ''}
     <div class="reihe ende"><button class="knopf leise" value="">Abbrechen</button></div></form>`);
-};
-AKT.tagSetz = (z, e) => {
-  e.preventDefault(); $('#dlg').close('');
-  const v = S.videos.find(v => v.id === z.dataset.id);
-  setzeTermin(v, z.dataset.datum).then(() => toast(`${v.titel} liegt jetzt auf ${fmtTag.format(tag(z.dataset.datum))}.`));
+  if (w === 'neu') return AKT.neu({ dataset: { datum } });
+  const v = S.videos.find(x => x.id === w); if (!v) return;
+  await setzeTermin(v, datum); toast(`${v.titel}: ${fmtTag.format(tag(datum))}`);
 };
 
-/* Termine verteilen */
+/* Alle ohne Termin auf die nächsten freien Sendetage legen */
 AKT.verteilen = async () => {
-  const morgen = plusTage(new Date(), 1), tage = S.einstellungen.tage || [0, 1, 2, 3, 4, 5, 6];
+  const l = ideen().reverse(), tage = sendetage();
+  if (!l.length) return toast('Alle Beiträge haben schon einen Termin.');
   const ok = await dialog(`<form method="dialog"><h2>Termine verteilen</h2>
-    <p>Setzt die Beiträge in ihrer Reihenfolge auf Tage. Gepostete und überfällige bleiben, wie sie sind.</p>
-    <label class="zeile">Erster Tag <input type="date" id="tStart" value="${iso(morgen)}" required></label>
-    <label class="zeile">Uhrzeit <input type="time" id="tZeit" value="${S.einstellungen.zeit || '18:00'}" required></label>
-    <div class="zeile" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span>Sendetage</span><span class="wtage">${WT.map((t, i) => `<label><input type="checkbox" name="wt" value="${i}" ${tage.includes(i) ? 'checked' : ''}><span>${t}</span></label>`).join('')}</span></div>
-    <label class="zeile">Welche Beiträge <select id="tUmfang"><option value="leer">nur die ohne Termin</option><option value="alle">alle offenen neu verteilen</option></select></label>
-    <div class="reihe ende"><button class="knopf leise" value="">Abbrechen</button><button class="knopf" value="ja">Verteilen</button></div></form>`);
-  const d = $('#dlg');
-  if (ok !== 'ja' || !$('#tStart', d).value) return;
-  const zeit = $('#tZeit', d).value || '18:00', alle = $('#tUmfang', d).value === 'alle';
-  const sendetage = $$('input[name=wt]:checked', d).map(x => Number(x.value));
-  if (!sendetage.length) return toast('Bitte mindestens einen Sendetag wählen.');
-  const fest = v => ['gepostet', 'teil', 'faellig'].includes(stand(v));
-  const dran = S.videos.filter(v => !fest(v) && (alle || !v.plan.datum)).sort((a, b) => a.nr - b.nr);
-  const belegt = new Set(S.videos.filter(v => !dran.includes(v) && v.plan.datum).map(v => v.plan.datum));
-  let tagD = tag($('#tStart', d).value);
-  for (const v of dran) {
-    while (belegt.has(iso(tagD)) || !sendetage.includes((tagD.getDay() + 6) % 7)) tagD = plusTage(tagD, 1);
-    v.plan.datum = iso(tagD); v.plan.zeit = zeit; belegt.add(iso(tagD)); merke(v, `Termin: ${fmtKurz.format(tagD)}`);
-    tagD = plusTage(tagD, 1);
+    <p>${mehrzahl(l.length, 'Beitrag kommt', 'Beiträge kommen')} auf die nächsten freien Sendetage. Bestehende Termine bleiben.</p>
+    <label class="m-feld">Ab<input type="date" id="tStart" value="${iso(plusTage(new Date(), 1))}" min="${heute()}" required></label>
+    <label class="m-feld">Uhrzeit<input type="time" id="tZeit" value="${S.einstellungen.zeit || '18:00'}" required></label>
+    <div class="m-feld">Sendetage<div class="chipwahl woche">${WT.map((t, i) => `<label><input type="checkbox" name="wt" value="${i}" ${tage.includes(i) ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></div>
+    <div class="reihe ende"><button class="knopf leise" value="" formnovalidate>Abbrechen</button><button class="knopf" value="ja">Verteilen</button></div></form>`);
+  const d = $('#dlg'), start = $('#tStart', d)?.value;
+  if (ok !== 'ja' || !start) return;
+  const zeit = $('#tZeit', d).value || '18:00', wahl = $$('input[name=wt]:checked', d).map(x => Number(x.value));
+  if (!wahl.length) return toast('Bitte mindestens einen Sendetag wählen.');
+  const belegt = new Set(S.videos.map(v => v.plan.datum));
+  let t = tag(start);
+  for (const v of l) {
+    while (belegt.has(iso(t)) || !wahl.includes(wtag(t))) t = plusTage(t, 1);
+    v.plan.datum = iso(t); v.plan.zeit = zeit; belegt.add(iso(t)); merke(v, `Termin: ${fmtKurz.format(t)}`);
   }
-  S.einstellungen.zeit = zeit; S.einstellungen.tage = sendetage;
-  speichereEinstellungen();
-  S.monat = null;
-  render();
-  await speichereViele(dran);
-  toast(dran.length ? `${dran.length} Beiträge verteilt. Der letzte geht am ${fmtKurz.format(plusTage(tagD, -1))} raus.` : 'Es gab nichts zu verteilen.');
+  S.einstellungen.zeit = zeit; S.einstellungen.tage = wahl;
+  speichereEinstellungen(); bleib();
+  await speichereViele(l); toast(`${mehrzahl(l.length, 'Beitrag', 'Beiträge')} verteilt, der letzte am ${fmtKurz.format(t)}.`);
 };
 
-/* ================= Profil-Raster ================= */
+/* ================= Profil ================= */
 
 SEITEN.raster = {
-  titel: 'Profil-Raster',
-  vorzeile: () => 'So sieht dein Instagram-Profil aus, wenn alles gepostet ist',
+  titel: 'Profil',
   render() {
-    const hatTermine = S.videos.some(v => v.plan.datum);
-    const art = S.rasterArt || (hatTermine ? 'termin' : 'nr');
-    let liste = S.videos.filter(v => v.plan.pl.ig.an && v.plan.pl.ig.opt.feed !== false && (!v.frei || v.art !== 'Story'));
-    if (art === 'termin') liste = liste.filter(v => v.plan.datum).sort((a, b) => nachTermin(b, a));
-    else liste = liste.sort((a, b) => b.nr - a.nr);
-    const k = S.konten.ig, ohneBild = liste.filter(v => !v.plan.cover).length;
-    return `<div class="profil-wrap">
-      <div class="telefon"><div class="ig-kopf"><span class="bild"></span><div><b>${esc(k.name || MARKE.handle || '@name')}</b><div class="ig-zahlen"><span><b>${liste.length}</b> Beiträge</span>${k.folger.length ? `<span><b>${fmtZahl(k.folger[k.folger.length - 1].n)}</b> Follower</span>` : ''}</div></div>
-          <p><b style="display:inline">${esc(MARKE.name || '')}${MARKE.slogan ? ' | ' + esc(MARKE.slogan) : ''}</b>${(MARKE.bio || []).map(z => '<br>' + esc(z)).join('')}</p></div>
-        <div class="ig-gitter">${liste.map(v => `<button class="ig-kachel ${hatGepostet(v) ? '' : 'geplant'}" data-akt="auf" data-id="${v.id}" ${bg(v.plan.cover, 360)} title="${v.nr} ${esc(v.titel)}">${v.plan.cover ? '' : esc(v.titel)}<i>${v.plan.datum ? fmtKurz.format(tag(v.plan.datum)) : v.nr}</i></button>`).join('')
-          || '<p class="klein" style="grid-column:1/-1;padding:30px;text-align:center">Noch kein Video hat einen Termin.</p>'}</div></div>
-      <div class="stapel">
-        <section class="kasten"><h2>Reihenfolge</h2><p class="unter">Das neueste Video steht oben links, genau wie im Profil. Titelbilder sind auf 3:4 beschnitten.</p>
-          <div class="umschalt"><button class="${art === 'termin' ? 'an' : ''}" data-akt="rasterArt" data-art="termin">Nach Termin</button><button class="${art === 'nr' ? 'an' : ''}" data-akt="rasterArt" data-art="nr">Alle in Reihenfolge 1 bis ${S.videos.length}</button></div>
-          ${art === 'termin' && !hatTermine ? '<div class="hinweis ruhig">Noch kein Video hat einen Termin. Schalte auf „Alle in Reihenfolge“ oder verteile zuerst die Termine.</div>' : ''}</section>
-        <section class="kasten"><h2>Worauf du achtest</h2><p class="unter">Drei Dinge, die das Raster ruhig und wiedererkennbar machen.</p>
-          <div class="braucht">
-            <div class="br ${ohneBild ? '' : 'leis'}"><div><b>${ohneBild ? `${ohneBild} Kacheln ohne Titelbild` : 'Jede Kachel hat ein Titelbild'}</b><span>Ohne Titelbild nimmt Instagram ein Standbild aus dem Video.</span></div>${ohneBild ? '<button class="knopf leise klein-k" data-akt="filter" data-stand="alle">Beiträge</button>' : '<span></span>'}</div>
-            <div class="br leis"><div><b>Die ersten neun zählen</b><span>Wer dein Profil öffnet, sieht drei Reihen. Sie sollten zeigen, wofür du stehst.</span></div><span></span></div>
-            <div class="br leis"><div><b>Halb durchsichtig heißt geplant</b><span>Volle Kacheln sind schon gepostet. Ein Klick öffnet den Beitrag.</span></div><span></span></div>
-          </div></section>
-      </div></div>`;
+    const l = S.videos.filter(v => v.art !== 'Story' && v.plan.pl.ig.opt.feed !== false && (v.plan.datum || S.rasterAlle)).sort((a, b) => !a.plan.datum - !b.plan.datum ? (!a.plan.datum ? -1 : 1) : a.plan.datum ? nachTermin(b, a) : b.nr - a.nr);
+    const k = S.konten.ig, f = k.folger[k.folger.length - 1], ohneTermin = S.videos.some(v => !v.plan.datum && v.art !== 'Story');
+    return `<div class="profil"><div class="ig-kopf"><img src="icon-180.png" alt="" width="76" height="76"><div><b>${esc(k.name || MARKE.handle || '')}</b><div class="ig-zahlen"><span><b>${l.length}</b> Beiträge</span>${f ? `<span><b>${fmtZahl(f.n)}</b> Follower</span>` : ''}</div></div>
+        <p><b>${esc(MARKE.name || '')}</b>${(MARKE.bio || []).map(z => `<br>${esc(z)}`).join('')}</p></div>
+      ${l.length ? `<div class="ig-gitter">${l.map(v => `<button class="ig-kachel ${hatGepostet(v) ? 'da' : ''} ${thumb(v.plan.cover) ? '' : 'ohne'}" data-akt="auf" data-id="${v.id}" ${bg(v.plan.cover)} aria-label="${esc(v.titel)}, ${wann(v)}">${thumb(v.plan.cover) ? '' : `<b>${esc(v.titel)}</b>`}${hatGepostet(v) ? '' : `<i>${v.plan.datum ? fmtKurz.format(tag(v.plan.datum)) : 'offen'}</i>`}</button>`).join('')}</div>` : '<div class="leer"><b>Noch leer</b><p>Beiträge mit Termin erscheinen hier so, wie sie später in deinem Profil stehen.</p></div>'}
+      ${l.length ? '<p class="ruhig">So sieht dein Profil aus, wenn alles gepostet ist. Kacheln mit Datum kommen noch.</p>' : ''}
+      ${ohneTermin ? `<label class="schalter"><input type="checkbox" data-wechsel="rasterAlle" ${S.rasterAlle ? 'checked' : ''}>Auch Entwürfe ohne Termin zeigen</label>` : ''}</div>`;
   },
 };
-AKT.rasterArt = z => { S.rasterArt = z.dataset.art; render(); };
+EIN.rasterAlle = z => { S.rasterAlle = z.checked; bleib(); };

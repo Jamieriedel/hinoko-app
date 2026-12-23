@@ -1,147 +1,105 @@
 'use strict';
-/* POSTZENTRALE · Auswertung, Konten, Import und Export, Einstellungen */
-
-/* ---------- Diagramme (eine Reihe, eine Farbe, Werte per Hover und in der Tabelle) ---------- */
+/* POSTZENTRALE · Instagram-Zahlen, Follower, Beiträge als Tabelle */
 
 function schoenesMax(max) {
   if (max <= 0) return 1;
   const stufe = 10 ** Math.floor(Math.log10(max)), f = max / stufe;
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * stufe;
 }
-function balkenDiagramm(daten, W = 720) {
-  const H = 230, l = 46, r = 8, o = 18, u = 26, top = schoenesMax(Math.max(...daten.map(d => d.wert)));
-  const schritt = (W - l - r) / daten.length, bw = Math.max(3, Math.min(38, schritt - 2)), hoehe = H - o - u;
-  const jede = Math.ceil(daten.length / 16), bester = daten.reduce((a, d, i) => d.wert > daten[a].wert ? i : a, 0);
-  const linien = [0, .5, 1].map(f => { const y = o + hoehe * (1 - f); return `<line x1="${l}" x2="${W - r}" y1="${y}" y2="${y}" stroke="var(--linie)" stroke-width="1"/><text x="${l - 6}" y="${y + 4}" text-anchor="end">${kurzZahl(top * f)}</text>`; }).join('');
-  const balken = daten.map((d, i) => {
-    const x = l + i * schritt + (schritt - bw) / 2, h = Math.max(d.wert ? 2 : 0, d.wert / top * hoehe), y = o + hoehe - h, e = Math.min(4, h, bw / 2);
-    return `<g class="b" ${d.id ? `data-akt="auf" data-id="${d.id}"` : ''}><title>${esc(d.titel)}</title><rect x="${l + i * schritt}" y="${o}" width="${schritt}" height="${hoehe}" fill="transparent"/>
-      <path d="M${x},${y + h}V${y + e}Q${x},${y} ${x + e},${y}H${x + bw - e}Q${x + bw},${y} ${x + bw},${y + e}V${y + h}Z" fill="var(--gelb)"/>
-      ${i === bester && d.wert ? `<text class="wert" x="${x + bw / 2}" y="${y - 5}" text-anchor="middle">${kurzZahl(d.wert)}</text>` : ''}
-      ${i % jede === 0 ? `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${esc(d.label)}</text>` : ''}</g>`;
-  }).join('');
-  return `<svg class="diagramm" viewBox="0 0 ${W} ${H}" role="img" aria-label="Balkendiagramm">${linien}${balken}</svg>`;
+/* Säulen in echter Pixelbreite, damit die Schrift auf jedem Gerät gleich groß bleibt. d: [{ w, kurz, lang, blass, id }] */
+function saeulen(feld, d, { fmt = fmtZahl, linie, namen = 34, titel = '' } = {}) {
+  if (!feld) return;
+  if (!d.length) { feld.innerHTML = '<p class="ruhig">Noch keine Werte in diesem Zeitraum.</p>'; return; }
+  const W = Math.max(240, feld.clientWidth), H = 232, l = 44, o = 16, u = 28, h = H - o - u, s = (W - l) / d.length, bw = Math.min(26, s * .58);
+  const top = schoenesMax(Math.max(1, ...d.map(x => x.w), linie?.w || 0)), y = w => o + h * (1 - w / top), jede = Math.ceil(d.length / Math.max(1, Math.floor((W - l) / namen)));
+  feld.innerHTML = `<svg width="${W}" height="${H}" role="group" aria-label="${esc(titel)}">
+    ${[0, .5, 1].filter(p => fmt !== fmtZahl || Number.isInteger(top * p)).map(p => `<line x1="${l}" x2="${W}" y1="${y(top * p)}" y2="${y(top * p)}"/><text x="${l - 10}" y="${y(top * p) + 4}" text-anchor="end">${kurzZahl(top * p)}</text>`).join('')}
+    ${d.map((m, i) => { const x = l + i * s + (s - bw) / 2, b = m.w > 0 ? Math.max(3, m.w / top * h) : 0, a = o + h - b, r = Math.min(5, b);
+      return `<g class="m ${m.blass ? 'lauf' : ''}" data-i="${i}" tabindex="0" ${m.id ? `data-akt="auf" data-id="${m.id}" role="button"` : 'role="img"'} aria-label="${esc(m.lang)}: ${fmt(m.w)}"><rect class="ziel" x="${l + i * s}" y="0" width="${s}" height="${H}" rx="8"/>
+        ${b ? `<path d="M${x},${o + h}V${a + r}Q${x},${a} ${x + r},${a}H${x + bw - r}Q${x + bw},${a} ${x + bw},${a + r}V${o + h}Z"/>` : ''}
+        ${(d.length - 1 - i) % jede === 0 ? `<text x="${l + (i + .5) * s}" y="${H - 8}" text-anchor="middle">${esc(m.kurz)}</text>` : ''}</g>`; }).join('')}
+    ${linie ? `<line class="sh-linie" x1="${l}" x2="${W}" y1="${y(linie.w)}" y2="${y(linie.w)}"/><text class="sh-lt" x="${W}" y="${y(linie.w) - 6}" text-anchor="end">${esc(linie.name)}</text>` : ''}</svg>`;
+  tipps(feld, i => `<b>${fmt(d[i].w)}</b>${esc(d[i].lang)}`, i => l + (i + .5) * s);
 }
-function linienDiagramm(punkte) {
-  const W = 360, H = 150, l = 44, r = 46, o = 14, u = 24;
-  const zeiten = punkte.map(p => tag(p.d).getTime()), min = Math.min(...punkte.map(p => p.n)), max = Math.max(...punkte.map(p => p.n));
-  const unten = min === max ? min * .9 : min - (max - min) * .15, oben = min === max ? max * 1.1 || 1 : max + (max - min) * .15;
-  const X = t => l + (zeiten.length > 1 ? (t - zeiten[0]) / (zeiten[zeiten.length - 1] - zeiten[0] || 1) : .5) * (W - l - r);
-  const Y = n => o + (1 - (n - unten) / (oben - unten || 1)) * (H - o - u);
-  const letzter = punkte[punkte.length - 1];
-  return `<svg class="diagramm" viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf der Follower">
-    ${[unten, oben].map(w => `<line x1="${l}" x2="${W - r}" y1="${Y(w)}" y2="${Y(w)}" stroke="var(--linie)"/><text x="${l - 6}" y="${Y(w) + 4}" text-anchor="end">${kurzZahl(w)}</text>`).join('')}
-    <polyline fill="none" stroke="var(--gelb)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${punkte.map((p, i) => `${X(zeiten[i])},${Y(p.n)}`).join(' ')}"/>
-    ${punkte.map((p, i) => `<g><title>${fmtKurz.format(tag(p.d))}: ${fmtZahl(p.n)} Follower</title><circle cx="${X(zeiten[i])}" cy="${Y(p.n)}" r="9" fill="transparent"/><circle cx="${X(zeiten[i])}" cy="${Y(p.n)}" r="4" fill="var(--gelb)" stroke="var(--flaeche)" stroke-width="2"/></g>`).join('')}
-    <text class="wert" x="${X(zeiten[zeiten.length - 1]) + 9}" y="${Y(letzter.n) + 4}">${kurzZahl(letzter.n)}</text>
-    <text x="${l}" y="${H - 6}">${fmtKurz.format(tag(punkte[0].d))}</text><text x="${W - r}" y="${H - 6}" text-anchor="end">${fmtKurz.format(tag(letzter.d))}</text></svg>`;
+function tipps(feld, html, mitte) {
+  feld.insertAdjacentHTML('beforeend', '<div class="sh-tipp" hidden></div>');
+  const tipp = $('.sh-tipp', feld), zeig = g => { const i = +g.dataset.i; tipp.innerHTML = html(i); tipp.hidden = false; tipp.style.left = Math.min(feld.clientWidth - tipp.offsetWidth, Math.max(0, mitte(i) - tipp.offsetWidth / 2)) + 'px'; };
+  $$('g.m', feld).forEach(g => { g.onpointerenter = g.onfocus = () => zeig(g); g.onblur = () => { tipp.hidden = true; }; });
+  feld.onpointerleave = () => { tipp.hidden = true; };
 }
-function hBalken(zeilen) {
-  const max = Math.max(...zeilen.map(z => z.wert), 1);
-  return zeilen.map(z => `<div class="hbal" title="${esc(z.name)}: ${fmtZahl(z.wert)} Aufrufe im Schnitt bei ${z.n} ${z.n === 1 ? 'Video' : 'Videos'}"><span>${z.punkt || ''} ${esc(z.name)} <small>(${z.n})</small></span><div class="spur"><i style="width:${z.wert / max * 100}%"></i></div><em>${kurzZahl(z.wert)}</em></div>`).join('');
+function verlaufsLinie(feld, punkte) {
+  if (!feld || punkte.length < 2) return;
+  const W = Math.max(240, feld.clientWidth), H = 170, l = 44, r = 14, o = 14, u = 28, zeit = punkte.map(p => tag(p.d).getTime()), min = Math.min(...punkte.map(p => p.n)), max = Math.max(...punkte.map(p => p.n));
+  const luft = Math.max(2, (max - min) * .2), unten = Math.max(0, Math.floor(min - luft)), oben = Math.ceil(max + luft), X = t => l + (t - zeit[0]) / (zeit[zeit.length - 1] - zeit[0] || 1) * (W - l - r), Y = n => o + (1 - (n - unten) / (oben - unten)) * (H - o - u);
+  feld.innerHTML = `<svg width="${W}" height="${H}" role="group" aria-label="Follower im Verlauf">${[unten, oben].map(w => `<line x1="${l}" x2="${W}" y1="${Y(w)}" y2="${Y(w)}"/><text x="${l - 10}" y="${Y(w) + 4}" text-anchor="end">${kurzZahl(w)}</text>`).join('')}
+    <polyline points="${punkte.map((p, i) => `${X(zeit[i])},${Y(p.n)}`).join(' ')}"/>${punkte.map((p, i) => `<g class="m" data-i="${i}" tabindex="0" role="img" aria-label="${fmtKurz.format(tag(p.d))}: ${fmtZahl(p.n)}"><circle class="ziel" cx="${X(zeit[i])}" cy="${Y(p.n)}" r="18"/><circle cx="${X(zeit[i])}" cy="${Y(p.n)}" r="4.5"/></g>`).join('')}
+    <text x="${l}" y="${H - 6}">${fmtKurz.format(tag(punkte[0].d))}</text><text x="${W - 2}" y="${H - 6}" text-anchor="end">${fmtKurz.format(tag(punkte[punkte.length - 1].d))}</text></svg>`;
+  tipps(feld, i => `<b>${fmtZahl(punkte[i].n)}</b>${new Intl.DateTimeFormat('de-DE').format(tag(punkte[i].d))}`, i => X(zeit[i]));
 }
 
-/* ================= Auswertung ================= */
+/* ================= Instagram ================= */
 
-const awListe = () => S.videos.filter(v => S.awPl === 'alle' ? hatGepostet(v) : v.plan.gepostet[S.awPl]).sort(nachTermin);
-function awOben() {
-  const pl = S.awPl, liste = awListe(), mitZahlen = liste.filter(v => summe(v, 'aufrufe', pl) > 0);
-  const ges = f => liste.reduce((s, v) => s + summe(v, f, pl), 0), aufrufe = ges('aufrufe');
-  const reaktionen = liste.reduce((s, v) => s + interaktion(v, pl), 0);
-  const kacheln = [[liste.length, 'gepostete Beiträge'], [kurzZahl(aufrufe), 'Aufrufe'], [kurzZahl(ges('likes')), 'Likes'], [kurzZahl(ges('kommentare')), 'Kommentare'],
-    [kurzZahl(ges('geteilt') + ges('gespeichert')), 'geteilt und gespeichert'], [aufrufe ? (reaktionen / aufrufe * 100).toFixed(1).replace('.', ',') + ' %' : 'keine Daten', 'Reaktionen je Aufruf']];
-  const schnitt2 = gruppe => { const l = mitZahlen.filter(gruppe); return { n: l.length, wert: l.length ? l.reduce((s, v) => s + summe(v, 'aufrufe', pl), 0) / l.length : 0 }; };
-  const saeulen = Object.keys(SAEULEN).map(k => ({ name: SAEULEN[k], punkt: punkt(k), ...schnitt2(v => v.saeule === k) })).filter(z => z.n);
-  const hooks = ['A', 'B', 'C'].map(h => ({ name: `Hook ${h}`, ...schnitt2(v => !v.frei && v.plan.hook === h) })).filter(z => z.n);
-  return `<div class="kacheln">${kacheln.map(([w, t]) => `<div class="kachel"><b>${w}</b><span>${t}</span></div>`).join('')}</div>
-    ${mitZahlen.length ? `<section class="kasten" style="margin-bottom:18px"><h2>Aufrufe je Beitrag</h2><p class="unter">In der Reihenfolge, in der sie rausgingen. Die Nummer unter dem Balken ist die Video-Nummer, ein Klick öffnet den Beitrag.</p>
-        ${balkenDiagramm(mitZahlen.map(v => ({ id: v.id, label: String(v.nr), wert: summe(v, 'aufrufe', pl), titel: `${v.nr} ${v.titel} · ${fmtKurz.format(tag(v.plan.datum || heute()))} · ${fmtZahl(summe(v, 'aufrufe', pl))} Aufrufe` })))}</section>
-      <div class="zwei" style="margin-bottom:18px">
-        <section class="kasten"><h2>Welche Säule zieht</h2><p class="unter">Aufrufe im Schnitt je Video. In Klammern: Anzahl der Videos mit Zahlen.</p>${hBalken(saeulen)}</section>
-        <section class="kasten"><h2>Welcher Hook zieht</h2><p class="unter">Aufrufe im Schnitt, je nachdem, mit welchem Hook das Video rausging.</p>${hooks.length ? hBalken(hooks) : '<p class="klein">Noch keine Zahlen.</p>'}
-          ${mitZahlen.length < 9 ? '<p class="klein">Unter neun Videos ist der Vergleich noch Zufall. Er wird mit jedem Post verlässlicher.</p>' : ''}</section></div>`
-    : `<div class="leer" style="margin-bottom:18px"><b>${liste.length ? 'Noch keine Zahlen eingetragen' : 'Noch nichts gepostet'}</b>${liste.length ? 'Trag unten die Aufrufe ein. Dann erscheinen hier die Diagramme.' : 'Sobald ein Beitrag als gepostet markiert ist, kannst du hier seine Zahlen eintragen und vergleichen.'}</div>`}`;
+const gepostete = () => S.videos.filter(hatGepostet).sort(nachTermin);
+const prozent = (a, b) => b ? komma(a / b * 100) + ' %' : '–';
+function vergleich(titel, gruppen) {
+  const l = gruppen.filter(g => g.l.length).map(g => ({ ...g, w: g.l.reduce((a, v) => a + summe(v, 'aufrufe'), 0) / g.l.length })).sort((a, b) => b.w - a.w);
+  if (l.length < 2) return '';
+  return `<section class="sh-karte"><h2>${titel}</h2><ul class="sh-quellen">${l.map(g => `<li><span>${g.punkt || ''}${esc(g.name)} <small>${mehrzahl(g.l.length, 'Beitrag', 'Beiträge')}</small></span><b>${kurzZahl(g.w)}</b><div class="sh-spur"><i style="width:${l[0].w ? g.w / l[0].w * 100 : 0}%"></i></div></li>`).join('')}</ul></section>`;
 }
 SEITEN.auswertung = {
-  titel: 'Auswertung',
-  vorzeile: () => 'Zahlen aus den Insights, von dir eingetragen',
+  titel: 'Instagram',
+  rechts: () => S.konten.ig.link ? `<a class="knopf leise" href="${esc(S.konten.ig.link)}" target="_blank" rel="noopener">Profil öffnen</a>` : '',
   render() {
-    const pl = S.awPl, liste = awListe();
-    const verlauf = PLS.filter(k => S.konten[k].folger.length > 1);
-    return `<div class="leiste"><div class="umschalt"><button class="${pl === 'alle' ? 'an' : ''}" data-akt="awPl" data-pl="alle">Alle Plattformen</button>${PLS.map(k => `<button class="${pl === k ? 'an' : ''}" data-akt="awPl" data-pl="${k}">${PL[k].name}</button>`).join('')}</div>
-        <span class="luft"></span><button class="knopf leise" data-akt="exportCsv">Als CSV exportieren</button></div>
-      <div id="awOben">${awOben()}</div>
-      <section class="kasten" style="margin-bottom:18px"><h2>Zahlen je Beitrag</h2>
-        <p class="unter">${pl === 'alle' ? 'Summen über alle Plattformen. Zum Eintragen oben eine Plattform wählen.' : `Werte für ${PL[pl].name} direkt in die Felder schreiben. Gespeichert wird von selbst.`}</p>
-        ${liste.length ? `<div style="overflow-x:auto"><table class="liste"><thead><tr><th>Nr.</th><th>Titel</th><th>Gepostet</th>${ZAHLEN.map(([, t]) => `<th>${t}</th>`).join('')}</tr></thead><tbody>
-          ${liste.map(v => `<tr style="cursor:default"><td>${v.nr}</td><td><button class="link" style="color:var(--weiss);font-size:15px" data-akt="auf" data-id="${v.id}">${esc(v.titel)}</button></td><td>${v.plan.datum ? fmtKurz.format(tag(v.plan.datum)) : ''}</td>
-            ${ZAHLEN.map(([n, t]) => pl === 'alle' ? `<td>${fmtZahl(summe(v, n))}</td>` : `<td><input type="number" min="0" inputmode="numeric" data-ein="awZahl" data-wechsel="awNeu" data-id="${v.id}" data-feld="${n}" value="${v.plan.zahlen[pl]?.[n] ?? ''}" aria-label="${t} ${esc(v.titel)}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>`
-        : '<p class="klein">Hier erscheint jeder Beitrag, sobald er als gepostet markiert ist.</p>'}</section>
-      <section class="kasten"><h2>Follower</h2><p class="unter">Aus deinen Einträgen bei den Konten. Jedes Konto hat sein eigenes Diagramm.</p>
-        ${verlauf.length ? `<div class="konten">${verlauf.map(k => `<div><b>${PL[k].name}</b>${linienDiagramm(S.konten[k].folger)}</div>`).join('')}</div>`
-        : '<div class="leer"><b>Noch kein Verlauf</b>Trag bei den Konten ab und zu deine Followerzahl ein. Ab zwei Einträgen entsteht hier eine Linie.<br><a class="link" href="#/konten">Zu den Konten</a></div>'}</section>`;
+    const alle = gepostete(), mit = alle.filter(hatZahlen), auf = mit.reduce((a, v) => a + summe(v, 'aufrufe'), 0), re = mit.reduce((a, v) => a + reaktionen(v), 0), n = in28().length, soll = MARKE.ziel28 || 12;
+    const f = S.konten.ig.folger, letzter = f[f.length - 1], vor = letzter && [...f].reverse().find(x => (tag(letzter.d) - tag(x.d)) / 864e5 >= 27) || (f.length > 1 ? f[0] : null), plus = vor && vor !== letzter ? letzter.n - vor.n : null;
+    return `<div class="sh"><div class="sh-oben"><section class="sh-held"><div class="sh-kopf"><div><span class="sh-label">Aufrufe</span><strong>${kurzZahl(auf)}</strong><span class="sh-neben">${mit.length ? `aus ${mehrzahl(mit.length, 'Beitrag', 'Beiträgen')} mit Zahlen, im Schnitt ${kurzZahl(auf / mit.length)}` : 'Trag bei geposteten Beiträgen die Aufrufe ein'}</span></div></div><div class="sh-chart" id="igChart"></div></section>
+        <div class="sh-seite">
+          <section class="sh-karte"><span class="sh-label">Follower</span><strong>${letzter ? fmtZahl(letzter.n) : '–'}</strong><span class="sh-neben">${plus === null ? '' : `${plus >= 0 ? '+' : '−'}${fmtZahl(Math.abs(plus))} seit ${fmtKurz.format(tag(vor.d))}`}</span><button class="sh-link" data-akt="follower">Eintragen</button></section>
+          <section class="sh-karte"><span class="sh-label">Beiträge in 28 Tagen</span><strong>${n}</strong><div class="sh-spur"><i style="width:${Math.min(100, n / soll * 100)}%"></i></div><span class="sh-neben">Ziel ${soll}</span></section>
+          <section class="sh-karte"><span class="sh-label">Reaktionen je Aufruf</span><strong>${prozent(re, auf)}</strong><span class="sh-neben">Likes, Kommentare, geteilt, gespeichert</span></section></div></div>
+      <div class="sh-unten gleich">${vergleich('Welche Säule zieht', Object.entries(SAEULEN).map(([k, name]) => ({ name, punkt: k === 'fr' ? '' : `<i class="punkt" style="background:var(--${k})"></i>`, l: mit.filter(v => v.saeule === k) })))}${vergleich('Welches Format zieht', ARTEN_ALLE.map(name => ({ name, l: mit.filter(v => v.art === name) })))}</div>
+      ${mit.length > 1 && mit.length < 9 ? '<p class="ruhig">Aufrufe im Schnitt je Beitrag. Unter neun Beiträgen ist der Vergleich noch Zufall.</p>' : ''}
+      <section class="sh-karte"><h2>Zahlen je Beitrag</h2>${alle.length ? `<ul class="zl">${[...alle].reverse().map(v => `<li><button data-akt="zahlenEin" data-id="${v.id}">${bild(v)}<span><b>${esc(v.titel)}</b><small>${v.plan.datum ? fmtKurz.format(tag(v.plan.datum)) : ''} · ${esc(v.art)}</small></span>${hatZahlen(v) ? `<strong>${kurzZahl(summe(v, 'aufrufe'))}<small>${prozent(reaktionen(v), summe(v, 'aufrufe'))} Reaktionen</small></strong>` : '<em>Eintragen</em>'}</button></li>`).join('')}</ul>` : '<p class="ruhig">Sobald ein Beitrag als gepostet markiert ist, trägst du hier seine Zahlen ein.</p>'}</section>
+      ${f.length ? `<section class="sh-karte"><h2>Follower im Verlauf</h2>${f.length > 1 ? '<div class="sh-chart dunkel" id="igFolger"></div>' : '<p class="ruhig">Ab dem zweiten Eintrag entsteht hier eine Linie.</p>'}
+        <details class="klapp"><summary>Einträge</summary><ul class="m-sich">${[...f].reverse().map(e => `<li><span>${new Intl.DateTimeFormat('de-DE').format(tag(e.d))}: ${fmtZahl(e.n)}</span><button class="link" data-akt="folgerWeg" data-d="${e.d}">Entfernen</button></li>`).join('')}</ul></details></section>` : ''}</div>`;
+  },
+  nach() {
+    const l = gepostete().filter(hatZahlen).slice(-20);
+    saeulen($('#igChart'), l.map(v => ({ w: summe(v, 'aufrufe'), kurz: v.plan.datum ? fmtKurz.format(tag(v.plan.datum)) : '', lang: v.titel, id: v.id })), { namen: 48, titel: 'Aufrufe je Beitrag' });
+    verlaufsLinie($('#igFolger'), S.konten.ig.folger);
   },
 };
-AKT.awPl = z => { S.awPl = z.dataset.pl; render(); };
-EIN.awZahl = z => {
-  const v = S.videos.find(v => v.id === z.dataset.id);
-  (v.plan.zahlen[S.awPl] ??= {})[z.dataset.feld] = z.value === '' ? '' : Math.max(0, Number(z.value));
-  v.plan.zahlen[S.awPl].stand = heute();
-  speichern(v);
+const zahlFeld = (n, t, w) => `<label class="m-feld">${t}<input type="number" min="0" step="1" inputmode="numeric" name="${n}" value="${w ?? ''}"></label>`;
+AKT.zahlenEin = async z => {
+  const v = S.videos.find(x => x.id === z.dataset.id); if (!v) return;
+  const ok = await dialog(`<form method="dialog"><h2>${esc(v.titel)}</h2><p>Die Werte stehen in Instagram unter „Insights ansehen“.</p><div class="m-zwei">${ZAHLEN.map(([n, t]) => zahlFeld(n, t, v.plan.zahlen.ig?.[n])).join('')}</div>
+    <div class="reihe ende"><button class="knopf leise" value="" formnovalidate>Abbrechen</button><button class="knopf" value="ja">Speichern</button></div></form>`);
+  if (ok !== 'ja') return;
+  const neu = Object.fromEntries(ZAHLEN.map(([n]) => { const w = $(`#dlg [name=${n}]`).value; return [n, w === '' ? '' : Math.max(0, Math.round(Number(w)))]; }));
+  v.plan.zahlen.ig = { ...neu, stand: heute() }; merke(v, 'Zahlen eingetragen'); speichern(v, true);
+  if (S.offen) renderEditor(); else bleib();
+  toast('Zahlen gespeichert.');
 };
-EIN.awNeu = () => { $('#awOben').innerHTML = awOben(); };
-
-/* ================= Konten ================= */
-
-const KSTATUS = { bereit: 'Angemeldet und bereit', anmelden: 'Anmeldung nötig', fehlt: 'Konto fehlt noch' };
-SEITEN.konten = {
-  titel: 'Konten',
-  vorzeile: () => 'Wohin deine Beiträge gehen',
-  render() {
-    return `<div class="konten" style="margin-bottom:18px">${PLS.map(k => {
-      const c = S.konten[k], f = [...c.folger].sort((a, b) => a.d.localeCompare(b.d)), letzter = f[f.length - 1];
-      return `<section class="kasten konto"><h2><i class="saeule" style="background:var(--${k});width:11px;height:11px"></i>${PL[k].name}<span class="luft"></span><span class="stand ${c.status === 'bereit' ? 'gepostet' : c.status === 'anmelden' ? 'bereit' : 'entwurf'}" style="font-family:'Segoe UI',sans-serif;text-transform:none;letter-spacing:0">${KSTATUS[c.status]}</span></h2>
-        <label>Name <input type="text" data-ein="konto" data-wechsel="kontoFest" data-pl="${k}" data-feld="name" value="${esc(c.name)}" placeholder="@name"></label>
-        <label>Profil-Link <input type="url" data-ein="konto" data-wechsel="kontoFest" data-pl="${k}" data-feld="link" value="${esc(c.link)}" placeholder="https://"></label>
-        <label>Stand <select data-wechsel="kontoStatus" data-pl="${k}">${Object.entries(KSTATUS).map(([w, t]) => `<option value="${w}" ${c.status === w ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-        <label>Notiz <input type="text" data-ein="konto" data-wechsel="kontoFest" data-pl="${k}" data-feld="notiz" value="${esc(c.notiz)}"></label>
-        <div class="reihe" style="justify-content:space-between;margin-top:14px"><b>Follower${letzter ? `: ${fmtZahl(letzter.n)}` : ''}</b>${c.link ? `<a class="link" href="${esc(c.link)}" target="_blank" rel="noopener">Profil öffnen</a>` : ''}</div>
-        <div class="folger"><input type="date" id="fd-${k}" value="${heute()}" aria-label="Datum"><input type="number" id="fn-${k}" min="0" placeholder="Anzahl" aria-label="Followerzahl"><button class="knopf leise" data-akt="folgerPlus" data-pl="${k}">Eintragen</button></div>
-        <p class="klein">${f.slice(-4).reverse().map(e => `${fmtKurz.format(tag(e.d))}: ${fmtZahl(e.n)} <button class="link" style="color:var(--leise);font-size:12px" data-akt="folgerWeg" data-pl="${k}" data-d="${e.d}" title="Eintrag entfernen">×</button>`).join(' · ') || 'Noch kein Eintrag.'}</p></section>`;
-    }).join('')}</div>`;
-  },
+AKT.follower = async () => {
+  const f = S.konten.ig.folger, ok = await dialog(`<form method="dialog"><h2>Followerzahl</h2><div class="m-zwei"><label class="m-feld">Follower<input type="number" min="0" step="1" inputmode="numeric" id="foN" placeholder="${f.length ? f[f.length - 1].n : ''}" required></label><label class="m-feld">Datum<input type="date" id="foD" value="${heute()}" max="${heute()}" required></label></div>
+    <div class="reihe ende"><button class="knopf leise" value="" formnovalidate>Abbrechen</button><button class="knopf" value="ja">Speichern</button></div></form>`);
+  const n = $('#foN')?.value, d = $('#foD')?.value; if (ok !== 'ja' || n === '' || !d) return;
+  S.konten.ig.folger = [...f.filter(e => e.d !== d), { d, n: Math.max(0, Math.round(Number(n))) }].sort((a, b) => a.d.localeCompare(b.d));
+  speichereKonten(); bleib(); toast('Followerzahl gespeichert.');
 };
-EIN.konto = z => { S.konten[z.dataset.pl][z.dataset.feld] = z.value; };
-EIN.kontoFest = () => speichereKonten();
-EIN.kontoStatus = z => { S.konten[z.dataset.pl].status = z.value; speichereKonten(); render(); };
-AKT.folgerPlus = z => {
-  const k = z.dataset.pl, d = $(`#fd-${k}`).value, n = $(`#fn-${k}`).value;
-  if (!d || n === '') return toast('Bitte Datum und Anzahl eintragen.');
-  const f = S.konten[k].folger.filter(e => e.d !== d);
-  f.push({ d, n: Math.max(0, Math.round(Number(n))) });
-  S.konten[k].folger = f.sort((a, b) => a.d.localeCompare(b.d));
-  speichereKonten(); render();
-};
-AKT.folgerWeg = z => { const k = z.dataset.pl; S.konten[k].folger = S.konten[k].folger.filter(e => e.d !== z.dataset.d); speichereKonten(); render(); };
+AKT.folgerWeg = z => { S.konten.ig.folger = S.konten.ig.folger.filter(e => e.d !== z.dataset.d); speichereKonten(); bleib(); };
 
-/* ================= Import und Export ================= */
+/* ================= Beiträge als Tabelle (CSV) ================= */
 
-const CSV_KOPF = ['ID', 'Nr', 'Titel', 'Säule', 'Datum', 'Zeit', 'Stand', 'Hook', 'Instagram', 'Facebook', 'TikTok', 'YouTube', 'Caption', 'Aufrufe', 'Likes', 'Kommentare', 'Geteilt', 'Gespeichert'];
-function baueCsv() {
-  const z = w => { const s = String(w ?? ''); return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const zeilen = [...S.videos].sort((a, b) => a.nr - b.nr).map(v => [v.id, v.nr, v.titel, SAEULEN[v.saeule], v.plan.datum, v.plan.zeit, STAND[stand(v)], v.frei ? '' : v.plan.hook,
-    ...PLS.map(k => !v.plan.pl[k].an ? 'aus' : v.plan.gepostet[k] ? 'gepostet' : 'an'), v.plan.caption, ...ZAHLEN.map(([n]) => summe(v, n) || '')]);
-  return '﻿' + [CSV_KOPF, ...zeilen].map(r => r.map(z).join(';')).join('\r\n');
-}
+const csvFeld = w => { let s = String(w ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const alsCsv = zeilen => new Blob(['\ufeff' + zeilen.map(z => z.map(csvFeld).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
 AKT.exportCsv = () => {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([baueCsv()], { type: 'text/csv;charset=utf-8' }));
-  a.download = `postzentrale-${heute()}.csv`;
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  toast('CSV gespeichert.');
+  ladeHerunter(alsCsv([['ID', 'Titel', 'Art', 'Säule', 'Datum', 'Zeit', 'Stand', 'Caption', ...ZAHLEN.map(([, t]) => t)],
+    ...gefiltertAlle().map(v => [v.id, v.titel, v.art, SAEULEN[v.saeule], v.plan.datum, v.plan.zeit, STAND[stand(v)], caption(v), ...ZAHLEN.map(([n]) => summe(v, n) || '')])]), `hinoko-beitraege-${heute()}.csv`);
 };
+const gefiltertAlle = () => [...S.videos].sort((a, b) => a.nr - b.nr);
 function liesCsv(text) {
-  text = text.replace(/^﻿/, '');
+  text = text.replace(/^\ufeff/, '');
   const kopfzeile = text.split(/\r?\n/, 1)[0], trenn = (kopfzeile.match(/;/g) || []).length >= (kopfzeile.match(/,/g) || []).length ? ';' : ',';
   const zeilen = []; let zeile = [], feld = '', inQ = false;
   for (let i = 0; i < text.length; i++) {
@@ -156,77 +114,49 @@ function liesCsv(text) {
   return zeilen;
 }
 function liesDatum(s) {
-  s = s.trim();
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   if (!m) { m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); if (m) m = [0, m[3], m[2], m[1]]; }
   if (!m) return null;
   const d = new Date(+m[1], +m[2] - 1, +m[3]);
   return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] ? iso(d) : null;
 }
-let importPlan = [];
 function pruefeImport(zeilen) {
-  const kopf = zeilen[0].map(s => s.trim().toLowerCase()), sp = n => kopf.indexOf(n);
-  const iId = sp('id'), iNr = sp('nr'), iDatum = sp('datum'), iZeit = sp('zeit'), iCap = sp('caption');
-  if (iId < 0 && iNr < 0) throw new Error('In der Datei fehlt die Spalte „ID“ oder „Nr“.');
+  const kopf = zeilen[0].map(s => s.trim().toLowerCase()), sp = n => kopf.indexOf(n), iId = sp('id'), iDatum = sp('datum'), iZeit = sp('zeit'), iCap = sp('caption');
+  if (iId < 0) throw new Error('In der Datei fehlt die Spalte „ID“. Am besten zuerst exportieren.');
+  const ohneStrich = s => s.replace(/^'(?=[=+\-@])/, '');
   return zeilen.slice(1).map((z, i) => {
-    const v = S.videos.find(v => (iId >= 0 && z[iId]?.trim() === v.id) || (iId < 0 && Number(z[iNr]) === v.nr));
-    if (!v) return { zeile: i + 2, fehler: 'Beitrag nicht gefunden', roh: z[iId >= 0 ? iId : iNr] };
-    const neu = {}, was = [];
-    if (iDatum >= 0) {
-      const roh = (z[iDatum] || '').trim(), d = roh ? liesDatum(roh) : '';
-      if (d === null) return { zeile: i + 2, v, fehler: `Datum „${roh}“ nicht lesbar (TT.MM.JJJJ)` };
-      if (d !== (v.plan.datum || '')) { neu.datum = d; was.push(d ? `Termin ${fmtKurz.format(tag(d))}` : 'Termin entfernt'); }
+    const v = S.videos.find(v => v.id === z[iId]?.trim()), neu = {}, was = [];
+    if (!v) return { fehler: `Zeile ${i + 2}: Beitrag nicht gefunden` };
+    const roh = iDatum >= 0 ? (z[iDatum] || '').trim() : null, d = roh === null ? v.plan.datum || '' : roh ? liesDatum(roh) : '';
+    if (d === null) return { fehler: `${v.titel}: Datum „${roh}“ nicht lesbar` };
+    if (d !== (v.plan.datum || '')) { neu.datum = d; was.push(d ? `Termin ${fmtTag.format(tag(d))}` : 'Termin entfernt'); }
+    if (iZeit >= 0 && (z[iZeit] || '').trim()) {
+      const m = z[iZeit].trim().match(/^(\d{1,2})[:.](\d{2})/), t = m && +m[1] < 24 && +m[2] < 60 ? `${m[1].padStart(2, '0')}:${m[2]}` : '';
+      if (!t) return { fehler: `${v.titel}: Uhrzeit „${z[iZeit]}“ nicht lesbar` };
+      if (t !== (v.plan.zeit || '')) { neu.zeit = t; was.push(`${t} Uhr`); }
     }
-    if (iZeit >= 0) {
-      const roh = (z[iZeit] || '').trim(), m = roh.match(/^(\d{1,2})[:.](\d{2})/);
-      if (roh && !m) return { zeile: i + 2, v, fehler: `Uhrzeit „${roh}“ nicht lesbar (HH:MM)` };
-      const t = m ? `${m[1].padStart(2, '0')}:${m[2]}` : '';
-      if (t && t !== (v.plan.zeit || '')) { neu.zeit = t; was.push(`${t} Uhr`); }
-    }
-    if (iCap >= 0) { const c = (z[iCap] || '').replace(/\r\n/g, '\n').trim(); if (c && c !== (v.plan.caption || '').trim()) { neu.caption = c; was.push('Caption neu'); } }
-    if (hatGepostet(v) && (neu.datum !== undefined || neu.zeit)) return { zeile: i + 2, v, fehler: 'Schon gepostet, Termin bleibt' };
-    return { zeile: i + 2, v, neu, was };
+    if (iCap >= 0) { const c = ohneStrich(z[iCap] || '').replace(/\r\n/g, '\n').trim(); if (c && c !== caption(v).trim()) { neu.caption = c; was.push('neue Caption'); } }
+    if (hatGepostet(v) && (neu.datum !== undefined || neu.zeit)) return { fehler: `${v.titel}: schon gepostet, Termin bleibt` };
+    return { v, neu, was };
   });
 }
-SEITEN.import = {
-  titel: 'Import und Export',
-  vorzeile: () => 'Den ganzen Plan in einer Tabelle bearbeiten',
-  render() {
-    const gut = importPlan.filter(r => r.was?.length), fehler = importPlan.filter(r => r.fehler);
-    return `<div class="zwei" style="margin-bottom:18px">
-      <section class="kasten"><h2>Export</h2><p class="unter">Alle Beiträge mit Termin, Stand, Caption und Zahlen als CSV. Öffnet sich in Excel und Numbers.</p>
-        <button class="knopf" data-akt="exportCsv">CSV herunterladen</button></section>
-      <section class="kasten"><h2>Import</h2><p class="unter">Am einfachsten: exportieren, in der Tabelle Datum, Zeit oder Caption ändern, wieder hochladen. Vor dem Übernehmen siehst du jede Änderung. Andere Spalten werden nicht angefasst.</p>
-        <label class="knopf leise">CSV auswählen<input type="file" id="csvDatei" accept=".csv,text/csv" data-wechsel="csvDatei" hidden></label></section></div>
-      ${importPlan.length ? `<section class="kasten"><h2>Vorschau</h2><p class="unter">${gut.length} ${gut.length === 1 ? 'Beitrag ändert' : 'Beiträge ändern'} sich, ${fehler.length} ${fehler.length === 1 ? 'Zeile hat' : 'Zeilen haben'} einen Fehler, der Rest bleibt gleich.</p>
-        <div style="overflow-x:auto;max-height:50vh"><table class="liste"><thead><tr><th>Zeile</th><th>Beitrag</th><th>Was passiert</th></tr></thead><tbody>
-          ${[...fehler, ...gut].map(r => `<tr style="cursor:default"><td>${r.zeile}</td><td>${r.v ? `${r.v.nr} ${esc(r.v.titel)}` : esc(r.roh || '')}</td><td>${r.fehler ? `<span style="color:var(--rot)">${esc(r.fehler)}</span>` : esc(r.was.join(' · '))}</td></tr>`).join('') || '<tr><td colspan="3">Die Datei enthält nichts Neues.</td></tr>'}</tbody></table></div>
-        <div class="reihe ende"><button class="knopf leise" data-akt="importWeg">Verwerfen</button><button class="knopf" data-akt="importLos" ${gut.length ? '' : 'disabled'}>${gut.length} ${gut.length === 1 ? 'Änderung' : 'Änderungen'} übernehmen</button></div></section>` : ''}`;
-  },
-};
 EIN.csvDatei = async z => {
-  const d = z.files[0]; if (!d) return;
-  try {
-    const zeilen = liesCsv(await d.text());
-    if (zeilen.length < 2) throw new Error('Die Datei ist leer.');
-    importPlan = pruefeImport(zeilen);
-  } catch (e) { importPlan = []; toast(e.message); }
-  render();
-};
-AKT.importWeg = () => { importPlan = []; render(); };
-AKT.importLos = async () => {
-  const gut = importPlan.filter(r => r.was?.length);
-  try { await sende('/api/sicherung'); } catch (e) { return toast('Die Sicherung vor dem Import hat nicht geklappt. Nichts geändert.'); }
-  gut.forEach(r => {
-    Object.assign(r.v.plan, r.neu);
-    if (r.neu.datum && !r.v.plan.zeit) r.v.plan.zeit = S.einstellungen.zeit || '18:00';
-    if (r.neu.datum === '') r.v.plan.zeit = '';
-    merke(r.v, `Import: ${r.was.join(', ')}`);
+  const d = z.files[0]; z.value = ''; if (!d) return;
+  let plan;
+  try { const zeilen = liesCsv(await d.text()); if (zeilen.length < 2) throw new Error('Die Datei ist leer.'); plan = pruefeImport(zeilen); } catch (e) { return toast(e.message); }
+  const gut = plan.filter(r => r.was?.length), schlecht = plan.filter(r => r.fehler);
+  if (!gut.length && !schlecht.length) return toast('Die Datei enthält nichts Neues.');
+  const ok = await dialog(`<form method="dialog"><h2>Tabelle einlesen</h2><p>${gut.length ? `${mehrzahl(gut.length, 'Beitrag ändert', 'Beiträge ändern')} sich.` : 'Es gibt nichts zu übernehmen.'} Der jetzige Stand wird vorher gesichert.</p>
+    <ul class="m-sich">${schlecht.map(r => `<li class="warn">${esc(r.fehler)}</li>`).join('')}${gut.map(r => `<li><span>${esc(r.v.titel)}</span><span class="ruhig">${esc(r.was.join(', '))}</span></li>`).join('')}</ul>
+    <div class="reihe ende"><button class="knopf leise" value="">Abbrechen</button><button class="knopf" value="ja" ${gut.length ? '' : 'disabled'}>Übernehmen</button></div></form>`, 'breit');
+  if (ok !== 'ja') return;
+  try { await sende('/api/sicherung'); } catch { return toast('Die Sicherung davor hat nicht geklappt. Nichts geändert.'); }
+  gut.forEach(({ v, neu, was }) => {
+    Object.assign(v.plan, neu);
+    if (v.plan.datum && !v.plan.zeit) v.plan.zeit = S.einstellungen.zeit || '18:00';
+    if (!v.plan.datum) v.plan.zeit = '';
+    merke(v, `Tabelle: ${was.join(', ')}`);
   });
-  await speichereViele(gut.map(r => r.v));
-  importPlan = []; await neuLaden(); render();
-  toast(`${gut.length} ${gut.length === 1 ? 'Änderung' : 'Änderungen'} übernommen. Der Stand davor liegt in den Sicherungen.`);
+  await speichereViele(gut.map(r => r.v)); await neuLaden(); bleib();
+  toast(`${mehrzahl(gut.length, 'Beitrag', 'Beiträge')} geändert.`);
 };
-
-EIN.einstZeit = z => { S.einstellungen.zeit = z.value || '18:00'; speichereEinstellungen().then(() => toast('Uhrzeit gespeichert.')); };
-EIN.einstTag = () => { S.einstellungen.tage = $$('input[data-wechsel=einstTag]:checked').map(x => Number(x.value)); speichereEinstellungen(); };

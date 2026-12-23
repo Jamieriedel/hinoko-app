@@ -7,8 +7,12 @@ const echtFetch = window.fetch.bind(window);
 const DBNAME = 'hinoko-postzentrale';
 let _db;
 const db = () => _db ??= new Promise((ja, nein) => {
-  const r = indexedDB.open(DBNAME, 1);
-  r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('dateien', { keyPath: 'p' }); };
+  const r = indexedDB.open(DBNAME, 2);
+  r.onupgradeneeded = e => {   // dateien: Angaben und kleines Vorschaubild, inhalt: die eigentliche Datei
+    if (e.oldVersion < 1) { r.result.createObjectStore('kv'); r.result.createObjectStore('dateien', { keyPath: 'p' }); }
+    const inhalt = r.result.createObjectStore('inhalt');
+    if (e.oldVersion === 1) r.transaction.objectStore('dateien').openCursor().onsuccess = x => { const c = x.target.result; if (!c) return; const { blob, ...rest } = c.value; if (blob) inhalt.put(blob, rest.p); c.update(rest); c.continue(); };
+  };
   r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); _db = null; }; ja(r.result); };
   r.onerror = () => { _db = null; nein(r.error); };
 });
@@ -64,7 +68,7 @@ function vereine(basis, a, b, vorzug = 'a', pfad = '') {
 
 /* ---------- Plan lesen und schreiben, immer nacheinander ---------- */
 
-const PZ = { dateien: new Map(), urls: new Map(), fern: 0, geladen: { videos: {}, einstellungen: {}, konten: {} }, marke: null, kette: Promise.resolve() };
+const PZ = { dateien: new Map(), urls: new Map(), inhalt: new Map(), fern: 0, geladen: { videos: {}, einstellungen: {}, konten: {} }, marke: null, kette: Promise.resolve() };
 const kanal = 'BroadcastChannel' in window ? new BroadcastChannel('hinoko-postzentrale') : null;
 if (kanal) kanal.onmessage = async () => { await ladeDateien(); fernGeaendert(); };
 function fernGeaendert() { PZ.fern++; window.dispatchEvent(new Event('pz-fern')); }
@@ -95,23 +99,33 @@ async function tagesSicherung(plan, jetzt) {
 
 /* ---------- Dateien: Bilder, Videos, Belege ---------- */
 
+/* Bilder liegen als Bytes in der Datenbank, weil Safari Blobs dort nicht in jedem Modus annimmt. Beim Start werden nur die
+   Vorschaubilder geladen, die ganzen Dateien erst, wenn sie gebraucht werden. */
+const alsBlob = (x, typ) => x instanceof Blob ? x : new Blob([x], { type: typ });
 async function ladeDateien() {
   const alle = await dbTu('dateien', 'readonly', s => s.getAll()) || [];
-  PZ.dateien = new Map(alle.map(d => [d.p, d]));
+  PZ.dateien = new Map(alle.map(d => [d.p, d.klein ? { ...d, klein: alsBlob(d.klein, 'image/jpeg') } : d]));
 }
-function dateiAdresse(p, klein) {
-  const d = PZ.dateien.get(p); if (!d) return '';
-  const k = p + (klein && d.klein ? '|k' : '');
-  if (!PZ.urls.has(k)) PZ.urls.set(k, URL.createObjectURL(klein && d.klein ? d.klein : d.blob));
-  return PZ.urls.get(k);
+const adresse = (k, blob) => { if (!PZ.urls.has(k)) PZ.urls.set(k, URL.createObjectURL(blob)); return PZ.urls.get(k); };
+const vorschau = p => { const d = PZ.dateien.get(p); return d?.klein ? adresse(p + '|k', d.klein) : ''; };
+async function dateiInhalt(p) {
+  if (PZ.inhalt.has(p)) return PZ.inhalt.get(p);
+  const d = PZ.dateien.get(p), x = d && await dbTu('inhalt', 'readonly', s => s.get(p));
+  return x ? alsBlob(x, d.typ === 'film' ? d.mime || 'video/mp4' : 'image/jpeg') : null;
 }
-async function dateiSchreib(d) {
-  try { await dbTu('dateien', 'readwrite', s => s.put(d)); }
-  catch (e) { throw new Error(e?.name === 'QuotaExceededError' ? 'Der Speicher auf diesem Gerät ist voll.' : 'Die Datei konnte nicht gespeichert werden.'); }
-  PZ.dateien.set(d.p, d);
+async function dateiAdresse(p) { if (PZ.urls.has(p)) return PZ.urls.get(p); const b = await dateiInhalt(p); return b ? adresse(p, b) : ''; }
+async function dateiSchreib({ blob, klein, ...d }) {
+  const leg = w => dbTu('inhalt', 'readwrite', s => s.put(w, d.p));
+  try {
+    const k = klein ? { klein: await klein.arrayBuffer() } : {};
+    if (blob && d.typ === 'film') { d.mime = blob.type; try { await leg(blob); } catch (e) { if (e?.name === 'QuotaExceededError') throw e; await leg(await blob.arrayBuffer()); } }
+    else if (blob) await leg(await blob.arrayBuffer());
+    await dbTu('dateien', 'readwrite', s => s.put({ ...d, ...k }));
+  } catch (e) { throw new Error(e?.name === 'QuotaExceededError' ? 'Der Speicher auf diesem Gerät ist voll.' : 'Die Datei konnte nicht gespeichert werden.'); }
+  PZ.dateien.set(d.p, { ...d, klein });
 }
 async function dateiWeg(p) {
-  await dbTu('dateien', 'readwrite', s => s.delete(p)); PZ.dateien.delete(p);
+  await dbTu('dateien', 'readwrite', s => s.delete(p)); await dbTu('inhalt', 'readwrite', s => s.delete(p)); PZ.dateien.delete(p); PZ.inhalt.delete(p);
   for (const k of [p, p + '|k']) if (PZ.urls.has(k)) { URL.revokeObjectURL(PZ.urls.get(k)); PZ.urls.delete(k); }
 }
 const alsJpeg = (c, q) => new Promise((ja, nein) => c.toBlob(b => b ? ja(b) : nein(new Error('Das Bild konnte nicht verarbeitet werden.')), 'image/jpeg', q));
@@ -141,7 +155,7 @@ function filmLaden(url) {
   });
 }
 async function filmBild(p, t) {
-  const url = dateiAdresse(p); if (!url) throw new Error('Das Video liegt auf einem anderen Gerät.');
+  const url = await dateiAdresse(p); if (!url) throw new Error('Das Video liegt auf einem anderen Gerät.');
   const v = await filmLaden(url);
   try { await v.play(); v.pause(); } catch { /* manche Browser erlauben das nicht, der Sprung unten reicht dann */ }
   await new Promise((ja, nein) => { const aus = setTimeout(() => nein(new Error('Das Videobild konnte nicht geholt werden.')), 8000); v.onseeked = () => { clearTimeout(aus); setTimeout(ja, 60); }; v.currentTime = Math.min(Math.max(t, .05), Math.max(.05, (v.duration || 1) - .05)) + (Math.abs(v.currentTime - t) < .001 ? .001 : 0); });
@@ -167,28 +181,27 @@ async function dateiNeu(art, id, name, roh) {
   await aenderePlan(plan => { plan.medien[p] = meta; });
   return p;
 }
-async function dateiEntfernen(p) { await dateiWeg(p); await aenderePlan(plan => { delete plan.medien[p]; for (const e of Object.values(plan.videos)) { if (e.cover === p) e.cover = ''; if (e.datei === p) e.datei = ''; } }); }
+async function dateiEntfernen(p) { await dateiWeg(p); await aenderePlan(plan => { delete plan.medien[p]; for (const e of Object.values(plan.videos)) { if (e.cover === p) e.cover = ''; if (e.datei === p) e.datei = ''; if (e.reihe) e.reihe = e.reihe.filter(x => x !== p); } }); }
 
 /* ---------- Antworten für die Oberfläche ---------- */
 
 const leerEintrag = () => ({ hook: 'A', datei: '', cover: '', caption: '', datum: '', zeit: '', pl: { ig: { an: true } }, bereit: false, gepostet: {}, links: {}, notiz: '', geaendert: '' });
 async function holStand() {
   PZ.marke ??= await (await echtFetch('marke.json')).json();
-  const plan = await liesPlan(), leer3 = () => ({ A: '', B: '', C: '' });
+  const plan = await liesPlan();
   const videos = Object.entries(plan.frei).sort((a, b) => (a[1].angelegt || '').localeCompare(b[1].angelegt || '') || a[0].localeCompare(b[0])).map(([id, f], i) => ({
-    nr: i + 1, id, saeule: f.saeule || 'fr', frei: true, art: f.art || 'Reel', titel: f.titel || id, untertitel: f.art || 'Reel',
-    hooks: leer3(), schrift: leer3(), vorschlaege: [], ordner: '', filme: [], bilder: [], plan: { ...leerEintrag(), ...klon(plan.videos[id] || {}) } }));
+    nr: i + 1, id, saeule: f.saeule || 'fr', art: f.art || 'Reel', titel: f.titel || id, angelegt: f.angelegt || '', filme: [], bilder: [], plan: { ...leerEintrag(), ...klon(plan.videos[id] || {}) } }));
   const nach = Object.fromEntries(videos.map(v => [v.id, v]));
   for (const [p, m] of Object.entries(plan.medien).sort((a, b) => a[0].localeCompare(b[0]))) {
     const v = nach[m.id]; if (!v || m.art === 'beleg') continue;
     const da = PZ.dateien.has(p);
-    if (m.typ === 'film') v.filme.push({ p, name: m.name, hook: '', art: 'master', w: m.w, h: m.h, d: m.d, mb: Math.round(m.s / 1048576), m: m.m, ok: true, fern: !da });
-    else v.bilder.push({ p, name: m.name, art: 'eigen', quelle: m.art, m: m.m, fern: !da });
+    if (m.typ === 'film') v.filme.push({ p, typ: 'film', name: m.name, d: m.d, mb: Math.round(m.s / 1048576), fern: !da });
+    else v.bilder.push({ p, typ: 'bild', name: m.name, quelle: m.art, fern: !da });
   }
-  for (const v of videos) { v.filme.reverse(); if (v.plan.cover && !plan.medien[v.plan.cover]) v.plan.cover = ''; if (v.plan.datei && !plan.medien[v.plan.datei]) v.plan.datei = ''; }
+  for (const v of videos) { if (v.plan.cover && !plan.medien[v.plan.cover]) v.plan.cover = ''; if (v.plan.datei && !plan.medien[v.plan.datei]) v.plan.datei = ''; }
   PZ.geladen = { videos: Object.fromEntries(videos.map(v => [v.id, klon(v.plan)])), einstellungen: klon(plan.einstellungen), konten: klon(plan.konten) };
   PZ.medien = plan.medien;
-  return { marke: klon(PZ.marke), shop: await kvLies('shop') || null, finanzen: await kvLies('finanzen') || null, videos, einstellungen: plan.einstellungen, konten: plan.konten,
+  return { marke: klon(PZ.marke), shop: await kvLies('shop') || null, finanzen: await kvLies('finanzen') || null, eingang: await kvLies('eingang') || null, videos, einstellungen: plan.einstellungen, konten: plan.konten,
     sicherungen: (await kvLies('sicherungen') || []).map(s => s.name) };
 }
 /* Die Oberfläche schickt immer ganze Einträge. Hat der Abgleich inzwischen etwas geändert, wird das hier nicht überschrieben. */
@@ -215,8 +228,9 @@ async function lokaleApi(adresse, o = {}) {
   if (pfad === '/api/sicherung') { await gesperrt(async () => tagesSicherung(await liesPlan(), true)); return { ok: true, sicherungen: (await kvLies('sicherungen') || []).map(s => s.name) }; }
   if (pfad === '/api/frei') {
     const e = j(), titel = String(e.titel || '').trim().slice(0, 60); if (!titel) throw new Fehler('Bitte einen Titel eingeben.');
-    const id = 'fr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    await aenderePlan(p => { p.frei[id] = { titel, art: ARTEN.includes(e.art) ? e.art : 'Reel', saeule: saeuleOk(e.saeule), angelegt: new Date().toISOString() }; p.videos[id] = { ...leerEintrag(), notiz: String(e.notiz || ''), geaendert: jetztIso() }; });
+    const id = /^ei\w{1,40}$/.test(e.id || '') ? e.id : 'fr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const mit = Object.fromEntries(['caption', 'datum', 'zeit'].filter(k => typeof e[k] === 'string').map(k => [k, e[k]]));
+    await aenderePlan(p => { p.frei[id] = { titel, art: ARTEN.includes(e.art) ? e.art : 'Reel', saeule: saeuleOk(e.saeule), angelegt: new Date().toISOString() }; p.videos[id] = { ...leerEintrag(), ...mit, notiz: String(e.notiz || ''), geaendert: jetztIso() }; });
     return { ok: true, id };
   }
   if ((m = pfad.match(/^\/api\/frei\/(\w+)\/(titel|weg)$/))) {

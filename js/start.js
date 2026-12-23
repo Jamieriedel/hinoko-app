@@ -1,12 +1,6 @@
 'use strict';
 /* POSTZENTRALE · Start */
 
-$('#suche').addEventListener('input', e => {
-  S.suche = e.target.value;
-  if (S.offen) return;
-  if (S.seite !== 'beitraege' && S.suche) { S.seite = 'beitraege'; S.fStand = 'alle'; history.replaceState(null, '', '#/beitraege'); }
-  if (S.seite === 'beitraege') render();
-});
 window.addEventListener('hashchange', route);
 
 /* ---------- Selbst nachladen ----------
@@ -17,7 +11,7 @@ async function version() { const r = await fetch('/api/version'); if (!r.ok) thr
 function beschaeftigt() {
   const a = document.activeElement;
   return !!(S.offen || $('#dlg').open || warte.size || (a && a.matches('input, textarea, select, [contenteditable]'))
-    || document.querySelector('.sp-feld:not([hidden])'));
+    || S.wahlAn);
 }
 async function nachsehen() {
   if (NACH.laeuft || document.hidden) return;
@@ -29,17 +23,16 @@ async function nachsehen() {
     if (!neuApp && !neuDaten) return;
     if (beschaeftigt()) { NACH.warten = true; return; }
     if (neuApp) { location.reload(); return; }
-    const y = window.scrollY;
     await neuLaden();
-    if (typeof VB !== 'undefined') { VB.daten = null; VB.fehler = ''; }
     NACH.basis = v; NACH.warten = false;
-    render(); window.scrollTo(0, y);
-    zeigGespeichert('Aktualisiert ✓');
+    bleib();
   } catch { /* Server kurz weg (Neustart): beim nächsten Mal */ } finally { NACH.laeuft = false; }
 }
 setInterval(nachsehen, 4000);
 window.addEventListener('pz-fern', () => setTimeout(nachsehen, 50));
 window.addEventListener('focus', nachsehen);
+let breite = innerWidth, breiteT;
+window.addEventListener('resize', () => { if (innerWidth === breite) return; breite = innerWidth; clearTimeout(breiteT); breiteT = setTimeout(() => SEITEN[S.seite].nach?.(), 120); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) nachsehen(); });
 document.addEventListener('focusout', () => { if (NACH.warten) setTimeout(nachsehen, 400); });
 
@@ -53,7 +46,7 @@ document.addEventListener('focusout', () => { if (NACH.warten) setTimeout(nachse
     navigator.storage?.persist?.().catch(() => {});
     gleicheAb(true);
     const neu = new URLSearchParams(location.search).get('neu');   // Kurzbefehle am App-Symbol
-    if (neu) { history.replaceState(null, '', location.pathname + location.hash); ({ idee: AKT.idee, ausgabe: S.finanzen && AKT.fiNeu })[neu]?.(); }
+    if (neu) { history.replaceState(null, '', location.pathname + location.hash); ({ idee: AKT.neu, ausgabe: S.finanzen && AKT.fiNeu })[neu]?.(); }
   } catch (err) {
     console.error(err);
     $('#inhalt').innerHTML = '<p class="lade">Die App konnte ihren Speicher nicht öffnen. Schließe sie ganz und öffne sie neu. Im privaten Modus läuft sie nicht.</p>';

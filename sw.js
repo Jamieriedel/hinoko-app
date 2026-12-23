@@ -1,6 +1,6 @@
 /* Hält die App offline bereit. VERSION und DATEIEN setzt werkzeug/version.py. */
-const VERSION = '3c6719ebfe';
-const DATEIEN = ["./", "app.css", "fonts/anton.woff2", "fonts/archivo.woff2", "fonts/instrument-i.woff2", "fonts/playfair.woff2", "fonts/urbanist.woff2", "glas.css", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maske.png", "icon.png", "js/abgleich.js", "js/editor.js", "js/finanzen.js", "js/glas.js", "js/kern.js", "js/mehr.js", "js/mobil.js", "js/seiten.js", "js/speicher.js", "js/start.js", "js/zahlen.js", "manifest.webmanifest", "marke.css", "marke.json", "mobil.css", "zahlen.css"];
+const VERSION = '33133a7ed1';
+const DATEIEN = ["./", "fonts/playfair.woff2", "fonts/urbanist.woff2", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maske.png", "icon.png", "js/abgleich.js", "js/editor.js", "js/finanzen.js", "js/kern.js", "js/mehr.js", "js/mobil.js", "js/seiten.js", "js/speicher.js", "js/start.js", "js/zahlen.js", "manifest.webmanifest", "marke.json", "stil.css", "zahlen.css"];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open('hinoko-' + VERSION);
   await c.addAll(DATEIEN.map(d => new Request(d, { cache: 'reload' })));

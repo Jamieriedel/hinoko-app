@@ -1,11 +1,10 @@
 'use strict';
 /* POSTZENTRALE · Abgleich über ein privates GitHub-Repository.
-   plan.json: alles aus der App. bilder/: verkleinerte Bilder und Belege. shop.json und finanzen.json: werden nur gelesen.
+   plan.json: alles aus der App. bilder/: verkleinerte Bilder und Belege. shop.json, finanzen.json und eingang.json (vorbereitete Beiträge): werden nur gelesen.
    Videos bleiben auf dem Gerät. Der Zugangsschlüssel liegt nur in der Datenbank dieses Browsers und geht nur an api.github.com. */
 
 const AB = { cfg: null, laeuft: null, nochmal: false, zustand: 'aus', text: '', zeit: 0, uhr: 0 };
 const b64ein = t => { const b = new TextEncoder().encode(t); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
-const b64aus = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), c => c.charCodeAt(0)));
 const blob64 = b => new Promise((ja, nein) => { const r = new FileReader(); r.onload = () => ja(r.result.split(',')[1]); r.onerror = () => nein(r.error); r.readAsDataURL(b); });
 class AbFehler extends Error { constructor(t, code) { super(t); this.code = code; } }
 
@@ -21,7 +20,7 @@ async function gh(pfad, o = {}, cfg = AB.cfg) {
 }
 const ghPfad = p => p.split('/').map(encodeURIComponent).join('/');
 async function ghListe(ordner) {
-  try { const l = await (await gh('/contents/' + ordner)).json(); return Object.fromEntries(l.map(x => [x.name, x.sha])); }
+  try { const l = await (await gh('/contents' + (ordner ? '/' + ordner : ''))).json(); return Object.fromEntries(l.map(x => [x.name, x.sha])); }
   catch (e) { if (e.code === 404) return {}; throw e; }
 }
 async function ghText(p) { return (await gh('/contents/' + ghPfad(p), { headers: { Accept: 'application/vnd.github.raw+json' } })).text(); }
@@ -48,8 +47,8 @@ async function abgleich() {
   let fern = false;
   for (let versuch = 0; ; versuch++) {
     const wurzel = await ghListe(''), info = await kvLies('abgleich') || {};
-    // Shop- und Finanzgrundlage: nur lesen
-    for (const k of ['shop', 'finanzen']) {
+    // Shop, Finanzen und vorbereitete Beiträge: nur lesen
+    for (const k of ['shop', 'finanzen', 'eingang']) {
       const sha = wurzel[k + '.json'];
       if (sha && sha !== info[k]) { await kvSchreib(k, JSON.parse(await ghText(k + '.json'))); info[k] = sha; fern = true; await kvSchreib('abgleich', info); }
     }
@@ -87,11 +86,11 @@ async function bilderAbgleich() {
   const dort = await ghListe('bilder');
   for (const [p, m] of offen) {
     const n = bildName(p), d = PZ.dateien.get(p);
-    if (d) { if (!dort[n]) { try { await ghSchreib('bilder/' + n, await blob64(d.blob), null, 'Bild ergänzt'); } catch (e) { if (e.code !== 422) throw e; } } if (PZ.dateien.has(p)) await dateiSchreib({ ...d, oben: true }); }
+    if (d) { if (!dort[n]) { try { await ghSchreib('bilder/' + n, await blob64(await dateiInhalt(p)), null, 'Bild ergänzt'); } catch (e) { if (e.code !== 422) throw e; } } if (PZ.dateien.has(p)) await dateiSchreib({ ...d, oben: true }); }
     else if (dort[n]) {
       const roh = await (await gh('/contents/' + ghPfad('bilder/' + n), { headers: { Accept: 'application/vnd.github.raw+json' } })).blob();
-      const b = await bildAufbereiten(new Blob([roh], { type: 'image/jpeg' }));
-      await dateiSchreib({ ...m, p, blob: new Blob([roh], { type: 'image/jpeg' }), klein: b.klein, oben: true }); neu = true;
+      const blob = new Blob([roh], { type: 'image/jpeg' });
+      await dateiSchreib({ ...m, p, blob, klein: (await bildAufbereiten(blob)).klein, oben: true }); neu = true;
     }
   }
   return neu;

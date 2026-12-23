@@ -1,9 +1,9 @@
 'use strict';
-/* POSTZENTRALE · Zahlen: Shop-Dashboard. Grundlage ist inhalte/shop.json (nur Summen, keine Kundendaten),
+/* POSTZENTRALE · Zahlen: Shop-Dashboard. Grundlage ist shop.json (nur Summen, keine Kundendaten),
    eigene Monatswerte liegen in den Einstellungen. Es zählt je Monat der neuere Stand. */
 
 const SH = { spanne: 12, mass: 'umsatz' };
-const eur = n => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: Math.abs(n) < 100 ? 2 : 0 }).format(n || 0);
+const eur = n => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: n && Math.abs(n) < 100 ? 2 : 0 }).format(n || 0);
 const komma = (n, s = 1) => n.toFixed(s).replace('.', ',');
 const mTag = m => tag(m + '-01');
 const mKurz = m => new Intl.DateTimeFormat('de-DE', { month: 'short' }).format(mTag(m)).replace('.', '');
@@ -21,32 +21,17 @@ function shopMonate() {
   }
   return aus;
 }
+/* Von wann die Werte eines Monats sind */
+const shopStand = m => { const e = eigeneShop().monate[m]; return e && e.t > S.shop.stand ? e.t : S.shop.stand; };
 const shopSumme = l => { const s = f => l.reduce((a, m) => a + (m[f] || 0), 0); return { umsatz: s('umsatz'), bestellungen: s('bestellungen'), besuche: s('besuche'), beitraege: s('beitraege') }; };
 
 const SH_MASS = { umsatz: ['Umsatz', eur], bestellungen: ['Bestellungen', fmtZahl], besuche: ['Besuche', fmtZahl] };
 const SH_TITEL = { umsatz: 'Nettoumsatz', bestellungen: 'Bestellungen', besuche: 'Besuche im Shop' };
 const shListe = alle => SH.spanne ? alle.slice(-SH.spanne) : alle;
 
-/* Säulen in echter Pixelbreite, damit die Schrift auf jedem Gerät gleich groß bleibt */
 function shopChart() {
-  const feld = $('#shChart'); if (!feld) return;
-  const f = SH.mass, fmt = SH_MASS[f][1], alle = shopMonate(), d = shListe(alle).filter(m => m[f] !== null), W = Math.max(260, feld.clientWidth), H = 236;
-  if (!d.length) { feld.innerHTML = '<p class="klein">Noch keine Werte in diesem Zeitraum.</p>'; return; }
-  const roh = schoenesMax(Math.max(...d.map(m => m[f]))), top = Math.max(f === 'umsatz' ? 1 : 2, roh), l = 42, o = 14, u = 28, h = H - o - u;
-  const s = (W - l) / d.length, bw = Math.min(26, s * .56), jede = Math.ceil(d.length / Math.floor((W - l) / 34)), lauf = heute().slice(0, 7);
-  const stufen = f !== 'umsatz' && top % 2 ? [0, 1] : [0, .5, 1];
-  feld.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="${SH_TITEL[f]} je Monat">
-    ${stufen.map(p => `<line x1="${l}" x2="${W}" y1="${o + h * (1 - p)}" y2="${o + h * (1 - p)}"/><text x="${l - 10}" y="${o + h * (1 - p) + 4}" text-anchor="end">${kurzZahl(top * p)}</text>`).join('')}
-    ${d.map((m, i) => { const x = l + i * s + (s - bw) / 2, b = m[f] ? Math.max(3, m[f] / top * h) : 0, y = o + h - b, r = Math.min(5, b);
-      return `<g class="m ${m.m === lauf ? 'lauf' : ''}" data-i="${i}" tabindex="0" aria-label="${mLang(m.m)}: ${fmt(m[f])}"><rect class="ziel" x="${l + i * s}" y="0" width="${s}" height="${H}" rx="8"/>
-        ${b ? `<path d="M${x},${o + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${o + h}Z"/>` : ''}
-        ${(d.length - 1 - i) % jede === 0 ? `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${mKurz(m.m)}</text>` : ''}</g>`; }).join('')}</svg><div class="sh-tipp" hidden></div>`;
-  const tipp = $('.sh-tipp', feld);
-  const zeig = g => { const i = +g.dataset.i, m = d[i];
-    tipp.innerHTML = `<b>${fmt(m[f])}</b>${mLang(m.m)}${m.m === lauf ? ', läuft noch' : ''}`; tipp.hidden = false;
-    tipp.style.left = Math.min(W - tipp.offsetWidth, Math.max(0, l + (i + .5) * s - tipp.offsetWidth / 2)) + 'px'; };
-  $$('g.m', feld).forEach(g => { g.onpointerenter = g.onfocus = () => zeig(g); g.onblur = () => { tipp.hidden = true; }; });
-  feld.onpointerleave = () => { tipp.hidden = true; };
+  const f = SH.mass, lauf = heute().slice(0, 7);
+  saeulen($('#shChart'), shListe(shopMonate()).filter(m => m[f] !== null).map(m => ({ w: m[f], kurz: mKurz(m.m), lang: mLang(m.m) + (m.m === lauf ? ', läuft noch' : ''), blass: m.m === lauf })), { fmt: SH_MASS[f][1], titel: `${SH_TITEL[f]} je Monat` });
 }
 function shopOben() {
   const alle = shopMonate(), n = SH.spanne, w = shopSumme(shListe(alle)), vor = n ? alle.slice(-2 * n, -n) : [], v = n && vor.length === n ? shopSumme(vor) : null;
@@ -71,8 +56,8 @@ function shopFakten() {
   return aus.map(([a, b, c]) => `<div><strong>${a}</strong><p>${esc(b)}<small>${esc(c)}</small></p></div>`).join('');
 }
 SEITEN.zahlen = {
-  titel: 'Zahlen',
-  kopfRechts: () => `<div class="umschalt">${[[3, '3 Monate'], [12, '12 Monate'], [0, 'Seit Start']].map(([n, t]) => `<button class="${SH.spanne === n ? 'an' : ''}" data-akt="shopSpanne" data-n="${n}">${t}</button>`).join('')}</div>`,
+  titel: 'Shop',
+  rechts: () => `<select class="chip" data-wechsel="shopSpanne" aria-label="Zeitraum">${[[3, '3 Monate'], [12, '12 Monate'], [0, 'Seit Start']].map(([n, t]) => `<option value="${n}" ${SH.spanne === n ? 'selected' : ''}>${t}</option>`).join('')}</select>`,
   render() {
     const alle = shopMonate(), sp = S.shop, max = Math.max(...sp.produkte.map(p => p.umsatz), 1), qg = sp.quellen.reduce((s, q) => s + q.besuche, 0);
     const feld = (m, f, t, s) => `<td><input type="number" min="0" step="${s}" data-wechsel="shopWert" data-m="${m.m}" data-feld="${f}" value="${m[f] ?? ''}" aria-label="${t} ${mLang(m.m)}"></td>`;
@@ -81,11 +66,10 @@ SEITEN.zahlen = {
     return `<div class="sh"><div class="sh-oben" id="shopOben">${shopOben()}</div>
       <section class="sh-fakten" id="shFakten">${shopFakten()}</section>
       <div class="sh-unten">
-        <section class="sh-karte"><h2>Produkte</h2><table class="sh-tab"><thead><tr><th>Seit Start</th><th></th><th>Umsatz</th><th>Verkauft</th><th>Lager</th></tr></thead><tbody>
+        <section class="sh-karte"><h2>Produkte</h2><table class="sh-tab"><thead><tr><th>Seit Start</th><td></td><th>Umsatz</th><th>Verkauft</th><th>Lager</th></tr></thead><tbody>
           ${zeilen.map(({ n, p, l }) => { const farbe = (MARKE.saisons || []).find(s => s.name === n)?.farbe || '#B9A998'; return `<tr class="${p ? '' : 'ruhig'}"><td><i style="background:${farbe}"></i>${esc(n)}</td><td><div class="sh-spur"><i style="width:${p ? Math.max(1, p.umsatz / max * 100) : 0}%;background:${farbe}"></i></div></td><td>${p ? eur(p.umsatz) : '–'}</td><td>${p ? p.stueck : '–'}</td><td>${l ? l.stueck : '–'}</td></tr>`; }).join('')}</tbody></table></section>
         <section class="sh-karte"><h2>Woher Besuche kommen</h2><ul class="sh-quellen">${sp.quellen.map(q => `<li><span>${esc(q.name)}</span><b>${proz(q.besuche, qg) || '< 1'} %</b><div class="sh-spur"><i style="width:${q.besuche / qg * 100}%"></i></div></li>`).join('')}</ul>
           <p class="sh-neben">Besuche aus der Instagram-App stehen teils unter „Direkt“.</p></section></div>
-      ${S.konten.ig.folger.length > 1 ? `<section class="sh-karte"><h2>Follower</h2><div style="max-width:560px">${linienDiagramm(S.konten.ig.folger)}</div></section>` : ''}
       <details class="sh-karte sh-daten" id="shDaten"><summary>Werte und Ziel bearbeiten<span>Shopify-Stand ${new Intl.DateTimeFormat('de-DE').format(tag(sp.stand))}</span></summary>
         <label class="reihe">Monatsziel Nettoumsatz in Euro <input type="number" id="shZiel" min="0" step="1" data-wechsel="shopZiel" value="${eigeneShop().ziel ?? ''}" placeholder="noch keins"></label>
         <p class="sh-neben">Umsatz nach Rabatten und Retouren. „Mit Versand“ und „Beutel“ speisen Finanzen und Ziele. „Beiträge“ zählt nur, was in dieser App als gepostet markiert ist.</p>
@@ -95,10 +79,9 @@ SEITEN.zahlen = {
   nach: () => shopChart(),
 };
 const shopNeu = () => { $('#shopOben').innerHTML = shopOben(); $('#shFakten').innerHTML = shopFakten(); shopChart(); };
-window.addEventListener('resize', () => { if (S.seite === 'zahlen') shopChart(); });
 AKT.shopMass = z => { SH.mass = z.dataset.k; shopNeu(); $(`[data-akt=shopMass][data-k=${SH.mass}]`)?.focus(); };
 AKT.shopZielHin = () => { $('#shDaten').open = true; $('#shZiel').scrollIntoView({ block: 'center' }); $('#shZiel').focus(); };
-AKT.shopSpanne = z => { SH.spanne = Number(z.dataset.n); render(); };
+EIN.shopSpanne = z => { SH.spanne = Number(z.value); bleib(); };
 EIN.shopZiel = z => { eigeneShop().ziel = z.value === '' ? '' : Math.max(0, Number(z.value)); speichereEinstellungen(); shopNeu(); };
 EIN.shopWert = z => {
   const m = shopMonate().find(x => x.m === z.dataset.m), wert = z.value === '' ? null : Math.max(0, Number(z.value));
