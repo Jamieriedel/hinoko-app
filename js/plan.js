@@ -1,5 +1,5 @@
 'use strict';
-/* POSTZENTRALE · Finanzplan: geplante Einnahmen und Ausgaben je Jahr, daneben die Wirklichkeit.
+/* hinoko · Finanzplan: geplante Einnahmen und Ausgaben je Jahr, daneben die Wirklichkeit.
    Liegt in S.einstellungen.finanz.plan[jahr] = { beutel: { '01': n }, preis, posten: [{ id, art, t, k, b, r, m }] } */
 
 const PLAN = { jahr: '' };
@@ -43,7 +43,7 @@ SEITEN.plan = {
   rechts: () => { const j = new Date().getFullYear(); return `<select class="chip" data-wechsel="planJahr" aria-label="Jahr">${[j, j + 1, j + 2].map(x => `<option ${String(x) === planJahr() ? 'selected' : ''}>${x}</option>`).join('')}</select>`; },
   render() {
     const j = planJahr(), p = planVon(j);
-    if (!p) return `<section class="held st-held leerheld"><div><span class="sh-label">${j}</span><h2>Dein Finanzplan</h2><p>${buchungen().length ? 'Ich kann aus deinen Zielen und den Ausgaben der letzten zwölf Monate einen ersten Entwurf machen. Danach änderst du, was nicht passt.' : 'Trag ein, was du einnehmen und ausgeben willst. Die App vergleicht das mit deinen Buchungen.'}</p>
+    if (!p) return `<section class="held leerheld"><div><span class="sh-label">${j}</span><h2>Dein Finanzplan</h2><p>${buchungen().length ? 'Ich kann aus deinen Zielen und den Ausgaben der letzten zwölf Monate einen ersten Entwurf machen. Danach änderst du, was nicht passt.' : 'Trag ein, was du einnehmen und ausgeben willst. Die App vergleicht das mit deinen Buchungen.'}</p>
       <div class="reihe">${buchungen().length ? '<button class="knopf" data-akt="planStart" data-v="1">Entwurf erstellen</button>' : ''}<button class="knopf ${buchungen().length ? 'hell' : ''}" data-akt="planStart">Leer beginnen</button></div></div></section>`;
     const r = planRechnen(j), ist = buchungen().filter(x => x.d.startsWith(j)), istKat = {}, istEin = ist.filter(x => x.art === 'ein').reduce((a, x) => a + x.b, 0);
     for (const x of ist) if (x.art === 'aus') istKat[x.k || 'Sonstiges'] = (istKat[x.k || 'Sonstiges'] || 0) + wert(x);

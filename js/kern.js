@@ -1,5 +1,5 @@
 'use strict';
-/* POSTZENTRALE · Kern: Daten, Regeln, Speichern, Seitenwechsel.
+/* hinoko · Kern: Daten, Regeln, Speichern, Seitenwechsel.
    Die Daten kommen aus speicher.js (/api/stand) und liegen auf dem Gerät. */
 
 const IG = { max: 2200, tags: 30, hoch: 'https://www.instagram.com/' };
@@ -13,7 +13,7 @@ const WT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const S = {
   videos: [], einstellungen: {}, konten: {}, sicherungen: [], eingang: [], seite: 'uebersicht', suche: '',
   fStand: 'alle', fSaeule: '', wahlAn: false, wahl: new Set(), monat: null, offen: null, rasterAlle: false,
-  shop: null, insta: null, igNur: [], belege: [], finanzen: null,   // igNur: Beiträge bei Instagram, die hier nicht geplant waren
+  shop: null, insta: null, igNur: [], belege: [], finanzen: null, strategie: null, param: '',   // igNur: Beiträge bei Instagram, die hier nicht geplant waren
 };
 const SEITEN = {};          // name -> { titel, unter(), rechts(), render(), nach() }
 const AKT = {}, EIN = {};   // Klick-Aktionen und Eingaben, über data-akt / data-ein / data-wechsel
@@ -158,6 +158,7 @@ async function neuLaden() {
   $('#markeSlogan').textContent = MARKE.slogan || '';
   S.shop = j.shop || null;
   S.finanzen = { ...FINANZ_LEER, ...(j.finanzen || {}) };
+  S.strategie = j.strategie || null;
   S.belege = j.belege || [];
   S.insta = j.insta?.posts ? j.insta : null;
   S.videos = j.videos.map(ergaenze);
@@ -213,6 +214,7 @@ function route() {
   if (seite === 'beitrag' && S.videos.some(v => v.id === param)) { if (S.offen !== param) oeffne(param, true); return; }
   if (S.offen) schliesse(true);
   seite = ALT[seite] || seite;
+  if (seite === 'vorhaben') { S.param = param || ''; if (!vorhaben().some(v => v.id === S.param)) seite = 'strategie'; }
   const neu = SEITEN[seite] && navDa(seite) ? seite : 'uebersicht';
   if (neu !== S.seite) { S.wahlAn = false; S.wahl.clear(); }
   S.seite = neu;

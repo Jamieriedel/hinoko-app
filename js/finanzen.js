@@ -1,5 +1,5 @@
 'use strict';
-/* POSTZENTRALE · Finanzübersicht und Ziele. Die Buchungen selbst stehen in buchung.js. */
+/* hinoko · Finanzen, Verlauf und messbare Ziele. Die Buchungen selbst stehen in buchung.js. */
 
 const FARBE_EIN = '#2F6DA8', FARBE_AUS = '#E8503A';
 function fiMonate() {
@@ -25,28 +25,45 @@ function doppelSaeulen(feld, monate, reihen) {
   tipps(feld, i => `${mLang(monate[i])}${reihen.map(r => `<span><i style="background:${r.farbe}"></i>${r.name} <b>${eur2(r.w[i])}</b></span>`).join('')}`, i => l + (i + .5) * s);
 }
 
-/* ================= Finanzübersicht ================= */
+/* ================= Finanzen: das Wichtigste auf einen Blick ================= */
 
 SEITEN.finanzen = {
-  titel: 'Finanzen',
+  eng: true, titel: 'Finanzen',
+  render() {
+    const alle = buchungen(), j = alle.length && !alle.some(x => x.d.startsWith(heute().slice(0, 4))) ? alle[0].d.slice(0, 4) : heute().slice(0, 4), l = alle.filter(x => x.d.startsWith(j)), s = a => l.filter(x => x.art === a).reduce((n, x) => n + wert(x), 0);
+    const knoepfe = `<div class="reihe zwei"><button class="knopf" data-akt="fiNeu">Ausgabe eintragen</button>${einleseKnopf('leise')}</div>`;
+    if (!alle.length) return `<p class="lead">Trag deine erste Ausgabe ein oder lies Rechnungen als PDF ein. Betrag, Datum und Absender erkennt die App selbst.</p>${knoepfe}`;
+    const letzte = fiListe('ausgaben')[0]?.d, alt = letzte && abstand(letzte) < -40, ohne = l.filter(brauchtBeleg).length, offen = offeneBelege().length, pj = planJahr(), pl = planVon(pj), pr = euerPruefung(euJahr()).length, e = cent(s('ein') - s('aus'));
+    return `<section class="held hz"><span class="sh-label">Ergebnis ${j}</span><strong>${plusMinus(e)}</strong><div class="hz-zwei"><span>Eingenommen <b>${eur(s('ein'))}</b></span><span>Ausgegeben <b>${eur(s('aus'))}</b></span></div>${alt ? `<p>Zu gut gerechnet: Seit dem ${fmtVoll(letzte)} ist keine Ausgabe erfasst.</p>` : ''}</section>
+      ${knoepfe}
+      ${block('Zuletzt', alle.slice(0, 4).map(x => `<li class="r">${x.shop ? `<span class="r-t"><b>${esc(buName(x))}</b><small>${wannKurz(x.d)}</small></span>` : `<button class="r-t" data-akt="fiAendern" data-id="${x.id}"><b>${esc(buName(x))}</b><small>${wannKurz(x.d)}</small></button>`}<span class="r-w ${x.art === 'ein' ? 'gut' : ''}">${x.art === 'ein' ? '+' : '−'}${eur2(Math.abs(wert(x)))}</span></li>`).join(''))}
+      ${block('', wegZeile({ ziel: '#/buchungen', t: 'Buchungen und Rechnungen', u: offen ? `${mehrzahl(offen, 'Rechnung', 'Rechnungen')} zuordnen` : ohne ? `${ohne} ohne Rechnung in ${j}` : 'Alles belegt', heiss: !!offen })
+        + wegZeile({ ziel: '#/plan', t: 'Finanzplan', u: pl ? `${pj}: ${plusMinus(planRechnen(pj).ergebnis)} geplant` : `Noch keiner für ${pj}` })
+        + wegZeile({ ziel: '#/euer', t: 'Steuer und EÜR', u: pr ? `${euJahr()}: ${mehrzahl(pr, 'Punkt', 'Punkte')} zu klären` : `${euJahr()}: vollständig` })
+        + wegZeile({ ziel: '#/verlauf', t: 'Verlauf und Kosten' }))}`;
+  },
+};
+
+/* ================= Verlauf und Kosten ================= */
+
+SEITEN.verlauf = {
+  titel: 'Verlauf',
   rechts: () => buchungen().length ? jahrWahl() : '',
   render() {
     const alle = buchungen(), l = alle.filter(x => imJahr(x.d));
-    if (!alle.length) return `<section class="held st-held leerheld"><div><span class="sh-label">Finanzen</span><h2>Noch keine Buchungen</h2><p>Trag deine erste Ausgabe ein oder lies Rechnungen als PDF ein. Betrag, Datum und Absender erkennt die App selbst.</p><div class="reihe"><button class="knopf" data-akt="fiNeu">Ausgabe eintragen</button>${einleseKnopf('hell')}</div></div></section>`;
+    if (!alle.length) return '<p class="lead">Noch keine Buchungen.</p>';
     const s = f => l.filter(f).reduce((a, x) => a + wert(x), 0), ein = s(x => x.art === 'ein'), aus = s(x => x.art === 'aus'), erg = ein - aus, kat = {}, jetzt = heute().slice(0, 4), g = S.finanzen.grenze || 25000;
     for (const x of l) if (x.art === 'aus') kat[x.k || 'Sonstiges'] = (kat[x.k || 'Sonstiges'] || 0) + wert(x);
-    const k = Object.entries(kat).sort((a, b) => b[1] - a[1]), einJahr = alle.filter(x => x.art === 'ein' && x.d.startsWith(jetzt)).reduce((a, x) => a + x.b, 0), letzte = fiListe('ausgaben')[0]?.d, ohne = l.filter(brauchtBeleg).length, offen = offeneBelege().length, b = S.finanzen.beutel;
+    const k = Object.entries(kat).sort((a, b) => b[1] - a[1]), einJahr = alle.filter(x => x.art === 'ein' && x.d.startsWith(jetzt)).reduce((a, x) => a + x.b, 0), ohne = l.filter(brauchtBeleg).length, b = S.finanzen.beutel;
     return `<div class="sh">
-      ${letzte && abstand(letzte) < -40 ? `<div class="sh-warn"><p><b>Seit dem ${fmtVoll(letzte)} ist keine Ausgabe erfasst.</b> Das Ergebnis sieht dadurch besser aus, als es ist.</p><button class="sh-link" data-akt="fiNeu">Ausgabe eintragen</button></div>` : ''}
       <div class="sh-oben"><section class="sh-held"><div class="sh-kopf"><div><span class="sh-label">Ergebnis ${FI.jahr === 'alle' ? 'seit Gründung' : FI.jahr}</span><strong>${plusMinus(erg)}</strong><span class="sh-neben">Einnahmen minus erfasste Ausgaben</span></div>
           <div class="sh-legende"><span><i style="background:${FARBE_EIN}"></i>Einnahmen</span><span><i style="background:${FARBE_AUS}"></i>Ausgaben</span></div></div><div class="sh-chart" id="fiChart"></div></section>
         <div class="sh-seite">
           <section class="sh-karte"><span class="sh-label">Einnahmen</span><strong>${eur(ein)}</strong><span class="sh-neben">${S.shop ? 'Shop mit Versand und direkt' : 'direkt verkauft'}</span></section>
           <section class="sh-karte"><span class="sh-label">Ausgaben</span><strong>${eur(aus)}</strong>${ohne ? `<button class="sh-link" data-akt="buFilter" data-k="ohne">${ohne} ohne Rechnung</button>` : '<span class="sh-neben">alle mit Rechnung</span>'}</section>
           <section class="sh-karte"><span class="sh-label">Kleinunternehmergrenze ${jetzt}</span><strong>${komma(einJahr / g * 100)} %</strong><div class="sh-spur"><i style="width:${Math.min(100, einJahr / g * 100)}%"></i></div><span class="sh-neben">${eur(einJahr)} von ${eur(g)}, nur hinoko. Andere Selbstständigkeit zählt mit.</span></section></div></div>
-      <div class="reihe"><button class="knopf" data-akt="fiNeu">Ausgabe eintragen</button>${einleseKnopf('leise')}<a class="knopf leise" href="#/buchungen">${offen ? `${mehrzahl(offen, 'Rechnung', 'Rechnungen')} zuordnen` : 'Alle Buchungen'}</a></div>
       <div class="sh-unten gleich">
-        <section class="sh-karte"><h2>Wofür das Geld ausgegeben wurde</h2><ul class="sh-quellen">${k.map(([n, w]) => `<li><span>${esc(n)}</span><b>${eur(w)}</b><div class="sh-spur"><i style="width:${w / k[0][1] * 100}%"></i></div></li>`).join('') || '<li>Noch keine Ausgaben.</li>'}</ul></section>
+        <section class="sh-karte"><h2>Wofür das Geld ging</h2><ul class="sh-quellen">${k.map(([n, w]) => `<li><span>${esc(n)}</span><b>${eur(w)}</b><div class="sh-spur"><i style="width:${w / k[0][1] * 100}%"></i></div></li>`).join('') || '<li>Noch keine Ausgaben.</li>'}</ul></section>
         ${b ? `<section class="sh-karte"><h2>Was ein Beutel bringt</h2><table class="sh-tab zweier"><tbody><tr><td>Verkaufspreis</td><td>${eur2(b.preis)}</td></tr>${b.kosten.map(([t, w]) => `<tr><td>${esc(t)}</td><td>− ${eur2(w)}</td></tr>`).join('')}<tr class="summe"><td>Bleibt vor Versand</td><td>${eur2(b.preis - b.kosten.reduce((a, x) => a + x[1], 0))}</td></tr></tbody></table>
           <p class="sh-neben" style="margin-top:14px">Rechenwert im Schnitt mit Versand: ${eur(b.rechenwert).replace(',00', '')} pro Beutel. Bei ${eur(b.fixkosten).replace(',00', '')} Fixkosten im Monat sind rund ${Math.ceil(b.fixkosten / b.rechenwert)} Beutel nötig, damit sie gedeckt sind.</p></section>` : ''}</div></div>`;
   },
@@ -56,26 +73,22 @@ SEITEN.finanzen = {
 /* ================= Ziele ================= */
 
 const naechstesZiel = () => { const w = S.finanzen.weg, m = heute().slice(0, 7); return w.find(x => x.bis >= m) || w[w.length - 1]; };
-const ziBis = m => new Date(mTag(m).getFullYear(), mTag(m).getMonth() + 1, 0);
 const ziListe = () => { const e = fiEigen(); return [...S.finanzen.ziele, ...e.ziele].filter(z => !e.weg.includes(z.id)).map(z => ({ ...z, ist: e.stand[z.id] ?? z.ist ?? null })); };
 const beutelSchnitt = () => { const l = shopMonate().filter(m => m.beutel !== null).slice(-3); return l.length ? l.reduce((a, m) => a + m.beutel, 0) / l.length : 0; };
 SEITEN.ziele = {
-  titel: 'Ziele',
+  titel: 'Messbare Ziele',
   render() {
-    const w = S.finanzen.weg, jetzt = heute().slice(0, 7), n = naechstesZiel(), schnitt = beutelSchnitt(), p = Math.min(100, schnitt / n.beutel * 100), tage = Math.max(0, Math.round((ziBis(n.bis) - tag(heute())) / 864e5));
+    const w = S.finanzen.weg, jetzt = heute().slice(0, 7), n = naechstesZiel(), schnitt = beutelSchnitt(), p = Math.min(100, schnitt / n.beutel * 100);
     const gruppen = [...new Set(ziListe().map(z => z.bis))].sort(), ganz = x => Number.isInteger(x) ? String(x) : komma(x);
     const zeile = z => { const ja = z.soll === 1, fertig = (z.ist || 0) >= z.soll;
       return `<li class="${fertig ? 'fertig' : ''}">${ja ? `<label class="sh-haken"><input type="checkbox" data-wechsel="ziHaken" data-id="${z.id}" ${fertig ? 'checked' : ''}><span>${esc(z.t)}</span></label>`
         : `<span>${esc(z.t)}</span><label class="sh-ist"><input type="number" min="0" step="1" data-wechsel="ziIst" data-id="${z.id}" value="${z.ist ?? ''}" placeholder="?" aria-label="Aktueller Stand: ${esc(z.t)}"> von ${fmtZahl(z.soll)}</label>`}
         <button class="sh-x" data-akt="ziWeg" data-id="${z.id}" aria-label="${esc(z.t)} entfernen" title="Entfernen">×</button>${ja ? '' : `<div class="sh-spur"><i style="width:${Math.min(100, (z.ist || 0) / z.soll * 100)}%"></i></div>`}</li>`; };
-    return `<div class="sh"><div class="sh-oben"><section class="sh-held"><div class="sh-kopf"><div><span class="sh-label">Nächstes Ziel bis Ende ${mLang(n.bis)}</span><strong>${n.beutel} Beutel im Monat</strong><span class="sh-neben">Aktuell ${ganz(schnitt)} im Schnitt der letzten drei Monate</span></div></div>
+    return `<div class="sh"><section class="sh-held"><div class="sh-kopf"><div><span class="sh-label">Nächstes Ziel bis Ende ${mLang(n.bis)}</span><strong>${n.beutel} Beutel im Monat</strong><span class="sh-neben">Aktuell ${ganz(schnitt)} im Schnitt der letzten drei Monate</span></div></div>
         <div class="sh-spur gross"><i style="width:${p}%"></i></div><div class="sh-chart" id="ziChart"></div></section>
-      <div class="sh-seite"><section class="sh-karte"><span class="sh-label">Es fehlen noch</span><strong>${ganz(Math.max(0, Math.round((n.beutel - schnitt) * 10) / 10))}</strong><span class="sh-neben">Beutel im Monat</span></section>
-        <section class="sh-karte"><span class="sh-label">Zeit bis dahin</span><strong>${tage} Tage</strong><span class="sh-neben">bis ${fmtVoll(iso(ziBis(n.bis)))}</span></section>
-        <section class="sh-karte"><span class="sh-label">Fixkosten gedeckt ab</span><strong>${Math.ceil(S.finanzen.beutel.fixkosten / S.finanzen.beutel.rechenwert)} Beuteln</strong><span class="sh-neben">im Monat</span></section></div></div>
+      <div class="sh-unten gleich">${gruppen.map(g => `<section class="sh-karte"><h2>Bis Ende ${mLang(g)}</h2><ul class="sh-ziele">${ziListe().filter(z => z.bis === g).map(zeile).join('')}</ul></section>`).join('')}</div>
       <section class="sh-karte"><h2>Der Weg bis ${w[w.length - 1].bis.slice(0, 4)}</h2><ol class="sh-weg">${w.map(x => `<li class="${x === n ? 'an' : x.bis < jetzt ? 'war' : ''}"><small>Ende ${mLang(x.bis)}</small><b>${x.beutel}</b><span>Beutel im Monat</span>${x.t ? `<p>${esc(x.t)}</p>` : ''}</li>`).join('')}</ol>
         <p class="sh-neben">${esc(S.finanzen.pruefpunkt || '')}</p></section>
-      <div class="sh-unten gleich">${gruppen.map(g => `<section class="sh-karte"><h2>Bis Ende ${mLang(g)}</h2><ul class="sh-ziele">${ziListe().filter(z => z.bis === g).map(zeile).join('')}</ul></section>`).join('')}</div>
       <button class="knopf leise" style="justify-self:start" data-akt="ziNeu">Eigenes Ziel hinzufügen</button></div>`;
   },
   nach() {

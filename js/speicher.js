@@ -1,5 +1,5 @@
 'use strict';
-/* POSTZENTRALE · Speicher auf dem Gerät.
+/* hinoko · Speicher auf dem Gerät.
    Ersetzt den früheren Python-Server: Alles liegt in der IndexedDB dieses Browsers. Aufrufe an /api/… landen hier,
    die Oberfläche merkt davon nichts. Der Abgleich zwischen Geräten steht in abgleich.js. */
 
@@ -207,7 +207,7 @@ async function holStand() {
   for (const v of videos) { if (v.plan.cover && !plan.medien[v.plan.cover]) v.plan.cover = ''; if (v.plan.datei && !plan.medien[v.plan.datei]) v.plan.datei = ''; }
   PZ.geladen = { videos: Object.fromEntries(videos.map(v => [v.id, klon(v.plan)])), einstellungen: klon(plan.einstellungen), konten: klon(plan.konten) };
   PZ.medien = plan.medien;
-  return { marke: klon(PZ.marke), shop: await kvLies('shop') || null, finanzen: await kvLies('finanzen') || null, eingang: await kvLies('eingang') || null, insta: await kvLies('instagram') || null, videos,
+  return { marke: klon(PZ.marke), shop: await kvLies('shop') || null, finanzen: await kvLies('finanzen') || null, eingang: await kvLies('eingang') || null, insta: await kvLies('instagram') || null, strategie: await kvLies('strategie') || null, videos,
     belege: Object.entries(plan.medien).filter(([, m]) => m.art === 'beleg').map(([p, m]) => ({ p, ...m, fern: !PZ.dateien.has(p) })).sort((a, b) => b.m - a.m), einstellungen: plan.einstellungen, konten: plan.konten,
     sicherungen: (await kvLies('sicherungen') || []).map(s => s.name) };
 }

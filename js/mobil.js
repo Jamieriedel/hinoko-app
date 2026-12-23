@@ -1,5 +1,5 @@
 'use strict';
-/* POSTZENTRALE · App-Teil: Schnellzugriff, Teilen, Kalender, Abgleich einrichten, Einstellungen */
+/* hinoko · App-Teil: Schnellzugriff, Teilen, Kalender, Abgleich einrichten, Einstellungen */
 
 const istApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const istIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -9,11 +9,9 @@ const uhrzeit = z => new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute:
 
 AKT.schnell = async () => {
   const ok = await dialog(`<form method="dialog"><h2>Neu</h2><div class="m-wahl">
-    <button value="neu"><span><b>Beitrag oder Idee</b><small>Ein Titel genügt</small></span></button>
-    <button value="ausgabe"><span><b>Ausgabe</b><small>Mit Rechnung als PDF oder Foto</small></span></button><button value="einnahme"><span><b>Einnahme</b><small>Barverkauf oder Direktverkauf</small></span></button>
-    ${S.insta ? '' : '<button value="follower"><span><b>Followerzahl</b><small>Für den Verlauf bei Instagram</small></span></button>'}</div>
+    ${[['aufgabe', 'planung', 'Aufgabe'], ['neu', 'Bild', 'Beitrag'], ['ausgabe', 'buchungen', 'Ausgabe'], ['einnahme', 'finanzen', 'Einnahme']].map(([k, i, t]) => `<button value="${k}">${icon(i)}<b>${t}</b></button>`).join('')}</div>
     <div class="reihe ende"><button class="knopf leise" value="">Abbrechen</button></div></form>`);
-  ({ neu: AKT.neu, ausgabe: AKT.fiNeu, einnahme: AKT.fiNeuEin, follower: AKT.follower })[ok]?.();
+  ({ aufgabe: AKT.aufNeu, neu: AKT.neu, ausgabe: AKT.fiNeu, einnahme: AKT.fiNeuEin })[ok]?.();
 };
 
 /* ---------- Dateien weitergeben ---------- */
@@ -43,12 +41,13 @@ function baueIcs(liste) {
   const z = s => String(s).replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n'), zwei = n => String(n).padStart(2, '0');
   const utc = d => `${d.getUTCFullYear()}${zwei(d.getUTCMonth() + 1)}${zwei(d.getUTCDate())}T${zwei(d.getUTCHours())}${zwei(d.getUTCMinutes())}00Z`;
   const falte = s => { const aus = []; let t = '', n = 0; for (const c of s) { const l = new TextEncoder().encode(c).length; if (n + l > 73) { aus.push(t); t = ' '; n = 1; } t += c; n += l; } return [...aus, t].join('\r\n'); };
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//hinoko//Postzentrale//DE', 'CALSCALE:GREGORIAN', ...liste.flatMap(v => { const s = termin(v); return ['BEGIN:VEVENT', `UID:${v.id}@hinoko-postzentrale`, `DTSTAMP:${utc(new Date())}`, `DTSTART:${utc(s)}`, `DTEND:${utc(new Date(+s + 9e5))}`,
+  const ganztags = x => ['BEGIN:VEVENT', `UID:${x.id}@hinoko-aufgabe`, `DTSTAMP:${utc(new Date())}`, `DTSTART;VALUE=DATE:${x.d.replace(/-/g, '')}`, falte(`SUMMARY:${z(x.t)}`), ...(x.n ? [falte(`DESCRIPTION:${z(x.n)}`)] : []), 'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Heute fällig', 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT'];
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//hinoko//Postzentrale//DE', 'CALSCALE:GREGORIAN', ...liste.flatMap(v => { if (!v.plan) return ganztags(v); const s = termin(v); return ['BEGIN:VEVENT', `UID:${v.id}@hinoko-postzentrale`, `DTSTAMP:${utc(new Date())}`, `DTSTART:${utc(s)}`, `DTEND:${utc(new Date(+s + 9e5))}`,
     falte(`SUMMARY:${z(`Posten: ${v.titel}`)}`), falte(`DESCRIPTION:${z(v.plan.caption || 'Noch keine Caption')}`), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Jetzt posten', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT']; }), 'END:VCALENDAR'].join('\r\n') + '\r\n';
 }
 const kommende = () => offeneMitTermin().filter(v => termin(v) > new Date());
 AKT.inKalender = z => {
-  const l = z.dataset.id ? S.videos.filter(v => v.id === z.dataset.id && v.plan.datum) : kommende();
+  const l = z.dataset.id ? S.videos.filter(v => v.id === z.dataset.id && v.plan.datum) : [...kommende(), ...offeneAufgaben().filter(x => x.d >= heute())];
   if (!l.length) return toast('Dafür braucht es einen Termin in der Zukunft.');
   ladeHerunter(new Blob([baueIcs(l)], { type: 'text/calendar;charset=utf-8' }), l.length > 1 ? 'hinoko-termine.ics' : 'hinoko-termin.ics');
 };
@@ -93,7 +92,7 @@ const abWarnung = () => `<div id="abWarnung">${AB.cfg && AB.zustand === 'fehler'
 
 AKT.sichExport = async () => {
   allesRaus(); await Promise.all(unterwegs);
-  const d = { art: 'hinoko-postzentrale', stand: new Date().toISOString(), plan: await liesPlan(), shop: S.shop, finanzen: S.finanzen };
+  const d = { art: 'hinoko-postzentrale', stand: new Date().toISOString(), plan: await liesPlan(), shop: S.shop, finanzen: S.finanzen, strategie: S.strategie };
   ladeHerunter(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), `hinoko-sicherung-${heute()}.json`);
 };
 async function planErsetzen(plan) {
@@ -112,9 +111,9 @@ EIN.sichImport = async z => {
   try {
     let d; try { d = JSON.parse(await f.text()); } catch { throw new Error('Das ist keine Sicherung der Postzentrale.'); }
     if (d.videos && d.einstellungen) d = { art: 'hinoko-postzentrale', plan: d };          // plan.json aus der früheren Mac-Version
-    if (d.art !== 'hinoko-postzentrale' || !(d.plan || d.shop || d.finanzen)) throw new Error('Das ist keine Sicherung der Postzentrale.');
+    if (d.art !== 'hinoko-postzentrale' || !(d.plan || d.shop || d.finanzen || d.strategie)) throw new Error('Das ist keine Sicherung der Postzentrale.');
     if (d.plan && !await frage('Sicherung einspielen?', `${mehrzahl(Object.keys(d.plan.frei || {}).length, 'Beitrag', 'Beiträge')} und deine Eingaben ersetzen den jetzigen Stand${AB.cfg ? ' auf allen Geräten' : ''}. Vorher wird er gesichert.`, 'Einspielen', '')) return;
-    if (d.shop?.monate) await kvSchreib('shop', d.shop); if (d.finanzen?.ausgaben) await kvSchreib('finanzen', d.finanzen);
+    if (d.shop?.monate) await kvSchreib('shop', d.shop); if (d.finanzen?.ausgaben) await kvSchreib('finanzen', d.finanzen); if (d.strategie?.vorhaben) await kvSchreib('strategie', d.strategie);
     if (d.plan) await planErsetzen(d.plan); else { await neuLaden(); render(); }
     toast('Eingespielt.');
   } catch (e) { toast(e.message); }
@@ -171,9 +170,9 @@ AKT.installieren = async () => { const p = MI.prompt; MI.prompt = null; if (p) a
 /* Hinweis, solange noch keine Daten da sind */
 function startHinweis() {
   if (AB.cfg) return abWarnung();
-  if (S.shop || S.seite === 'einstellungen' || bereich(S.seite)?.[0] === 'Finanzen') return '';
+  if (S.shop || !['uebersicht', 'strategie'].includes(S.seite)) return '';
   if (istIos() && !istApp()) return `<section class="m-start"><div><b>Zuerst auf den Homebildschirm</b>${installText()}</div></section>`;
-  return '<section class="m-start"><div><b>Noch keine Daten auf diesem Gerät</b><p>Verbinde die App mit deinem privaten Repository, dann erscheinen Zahlen, Finanzen und Beiträge.</p></div><button class="knopf" data-akt="abEin">Abgleich einrichten</button></section>';
+  return '<section class="m-start"><div><b>Noch keine Daten auf diesem Gerät</b><p>Verbinde die App mit deinem privaten Repository, dann erscheinen Strategie, Finanzen und Zahlen.</p></div><button class="knopf" data-akt="abEin">Abgleich einrichten</button></section>';
 }
 
 EIN.einstZeit = z => { S.einstellungen.zeit = z.value || '18:00'; speichereEinstellungen(); toast('Gespeichert.'); };

@@ -1,9 +1,10 @@
 'use strict';
-/* POSTZENTRALE · Einnahmen-Überschuss-Rechnung für Kleinunternehmer, als PDF und als Mappe mit allen Rechnungen.
+/* hinoko · Einnahmen-Überschuss-Rechnung für Kleinunternehmer, als PDF und als Mappe mit allen Rechnungen.
    Eine Rechenhilfe, keine Steuerberatung. Grundlage ist der Tag der Zahlung. */
 
 const EU = { jahr: '', offen: '' };
-const euJahr = () => EU.jahr ||= heute().slice(0, 4);
+/* Bis Juli geht es meist noch um das Vorjahr */
+const euJahr = () => { if (!EU.jahr) { const j = heute().slice(0, 4), v = String(j - 1); EU.jahr = heute().slice(5, 7) < '08' && jahre().includes(v) ? v : j; } return EU.jahr; };
 const euZeile = (g, j) => EUER[g][Number(j) <= 2025 ? 1 : 2];
 /* Anteil einer Anschaffung, der auf ein Jahr entfällt: linear, ab dem Monat des Kaufs. Bei einem Jahr voll im Jahr des Kaufs. */
 function afaAnteil(x, j) {

@@ -1,5 +1,5 @@
 'use strict';
-/* POSTZENTRALE · Start */
+/* hinoko · Start */
 
 window.addEventListener('hashchange', route);
 
@@ -46,7 +46,7 @@ document.addEventListener('focusout', () => { if (NACH.warten) setTimeout(nachse
     navigator.storage?.persist?.().catch(() => {});
     gleicheAb(true);
     const neu = new URLSearchParams(location.search).get('neu');   // Kurzbefehle am App-Symbol
-    if (neu) { history.replaceState(null, '', location.pathname + location.hash); ({ idee: AKT.neu, ausgabe: AKT.fiNeu })[neu]?.(); }
+    if (neu) { history.replaceState(null, '', location.pathname + location.hash); ({ aufgabe: AKT.aufNeu, idee: AKT.neu, ausgabe: AKT.fiNeu })[neu]?.(); }
   } catch (err) {
     console.error(err);
     $('#inhalt').innerHTML = '<p class="lade">Die App konnte ihren Speicher nicht öffnen. Schließe sie ganz und öffne sie neu. Im privaten Modus läuft sie nicht.</p>';

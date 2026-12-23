@@ -1,5 +1,5 @@
 'use strict';
-/* POSTZENTRALE · Buchungen und Rechnungen. Grundlage sind finanzen.json und die Zahlungen aus shop.json,
+/* hinoko · Buchungen und Rechnungen. Grundlage sind finanzen.json und die Zahlungen aus shop.json,
    eigene Einträge liegen in S.einstellungen.finanz. Alles zählt am Tag der Zahlung (Zufluss und Abfluss). */
 
 const FINANZ_LEER = { kategorien: [], ausgaben: [], einnahmen: [], weg: [], ziele: [], grenze: 25000 };

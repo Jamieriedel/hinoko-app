@@ -1,5 +1,5 @@
 'use strict';
-/* POSTZENTRALE · Instagram-Zahlen, Follower, Beiträge als Tabelle */
+/* hinoko · Instagram-Zahlen, Follower, Beiträge als Tabelle */
 
 function schoenesMax(max) {
   if (max <= 0) return 1;

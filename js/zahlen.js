@@ -1,5 +1,5 @@
 'use strict';
-/* POSTZENTRALE · Zahlen: Shop-Dashboard. Grundlage ist shop.json (nur Summen, keine Kundendaten),
+/* hinoko · Zahlen: Shop-Dashboard. Grundlage ist shop.json (nur Summen, keine Kundendaten),
    eigene Monatswerte liegen in den Einstellungen. Es zählt je Monat der neuere Stand. */
 
 const SH = { spanne: 12, mass: 'umsatz' };

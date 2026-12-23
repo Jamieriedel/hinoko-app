@@ -10,12 +10,54 @@
   "background_color": "#160b03",
   "theme_color": "#160b03",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-maske.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maske.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "Idee festhalten", "url": "./?neu=idee", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
-    { "name": "Ausgabe eintragen", "url": "./?neu=ausgabe", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+    {
+      "name": "Neue Aufgabe",
+      "url": "./?neu=aufgabe",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ],
+      "short_name": "Aufgabe"
+    },
+    {
+      "name": "Idee festhalten",
+      "url": "./?neu=idee",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Ausgabe eintragen",
+      "url": "./?neu=ausgabe",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

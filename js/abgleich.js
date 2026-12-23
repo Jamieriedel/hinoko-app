@@ -1,6 +1,6 @@
 'use strict';
-/* POSTZENTRALE · Abgleich über ein privates GitHub-Repository.
-   plan.json: alles aus der App. bilder/: verkleinerte Bilder und Belege. shop.json, instagram.json, finanzen.json und eingang.json (vorbereitete Beiträge): werden nur gelesen.
+/* hinoko · Abgleich über ein privates GitHub-Repository.
+   plan.json: alles aus der App. bilder/: verkleinerte Bilder und Belege. shop.json, instagram.json, finanzen.json, strategie.json und eingang.json (vorbereitete Beiträge): werden nur gelesen.
    Videos bleiben auf dem Gerät. Der Zugangsschlüssel liegt nur in der Datenbank dieses Browsers und geht nur an api.github.com. */
 
 const AB = { cfg: null, laeuft: null, nochmal: false, zustand: 'aus', text: '', zeit: 0, uhr: 0 };
@@ -49,7 +49,7 @@ async function abgleich() {
   for (let versuch = 0; ; versuch++) {
     const wurzel = await ghListe(''), info = await kvLies('abgleich') || {};
     // Shop, Finanzen und vorbereitete Beiträge: nur lesen
-    for (const k of ['shop', 'finanzen', 'eingang', 'instagram']) {
+    for (const k of ['shop', 'finanzen', 'strategie', 'eingang', 'instagram']) {
       const sha = wurzel[k + '.json'];
       if (sha && sha !== info[k]) { await kvSchreib(k, JSON.parse(await ghText(k + '.json'))); info[k] = sha; fern = true; await kvSchreib('abgleich', info); }
     }

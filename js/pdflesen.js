@@ -1,5 +1,5 @@
 'use strict';
-/* POSTZENTRALE · Liest Rechnungen als PDF: Vorschaubild der ersten Seite, Betrag, Datum und Absender.
+/* hinoko · Liest Rechnungen als PDF: Vorschaubild der ersten Seite, Betrag, Datum und Absender.
    Alles passiert auf dem Gerät. Die Bibliothek (pdf.js von Mozilla) wird erst geladen, wenn sie gebraucht wird. */
 
 let _pdfjs;
