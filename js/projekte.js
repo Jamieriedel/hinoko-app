@@ -81,7 +81,7 @@ async function prCommits(repo) {
   if (r.status === 404 && AB.cfg) r = await hol({ Authorization: `Bearer ${AB.cfg.token}` });
   if ([401, 403, 404].includes(r.status) && r.headers.get('x-ratelimit-remaining') !== '0') return { zu: true };
   if (!r.ok) throw new Error('GitHub ' + r.status);
-  return { l: (await r.json()).filter(c => c.commit?.author?.date && !/^Merge /.test(c.commit.message)).slice(0, 5).map(c => ({ d: iso(new Date(c.commit.author.date)), t: c.commit.message.split('\n')[0].slice(0, 160) })) };
+  return { l: (await r.json()).filter(c => c.commit?.author?.date && !/^Merge /.test(c.commit.message)).slice(0, 5).map(c => ({ d: iso(new Date(c.commit.author.date)), z: Date.parse(c.commit.author.date), t: c.commit.message.split('\n')[0].slice(0, 160) })) };
 }
 async function prHolen() {
   if (PR.laeuft) return;
@@ -89,11 +89,11 @@ async function prHolen() {
   const vorher = JSON.stringify(PR.stand);
   try {
     PR.stand ??= await kvLies('projektstand') || {};
-    const jetzt = Date.now(), dran = [...new Set(projekte().filter(p => prArt(p) !== 'fertig').map(p => p.repo).filter(Boolean))].filter(r => !(jetzt - (PR.stand[r]?.zeit || 0) < 9e5));
+    const jetzt = Date.now(), dran = [...new Set([HINOKO, ...projekte().filter(p => prArt(p) !== 'fertig')].map(p => p.repo).filter(Boolean))].filter(r => !(jetzt - (PR.stand[r]?.zeit || 0) < 9e5));
     if (dran.length && navigator.onLine) {
       await Promise.all(dran.map(async r => { try { PR.stand[r] = { ...await prCommits(r), zeit: jetzt }; } catch { PR.stand[r] = { ...PR.stand[r], zeit: jetzt - 78e4 }; } }));   // bei Fehlern in zwei Minuten noch einmal
       await kvSchreib('projektstand', PR.stand);
     }
   } catch (e) { console.warn('Projektstand', e?.message); } finally { PR.laeuft = false; }
-  if (JSON.stringify(PR.stand) !== vorher && ['uebersicht', 'projekte', 'projekt'].includes(S.seite) && !beschaeftigt()) bleib();
+  if (JSON.stringify(PR.stand) !== vorher && ['uebersicht', 'projekte', 'projekt', 'buero'].includes(S.seite) && !beschaeftigt()) bleib();
 }

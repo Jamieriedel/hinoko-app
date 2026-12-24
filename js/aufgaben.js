@@ -113,10 +113,11 @@ SEITEN.uebersicht = {
     return `${z ? `<a class="held hz" href="#/strategie"><span class="sh-label">Ziel bis Ende ${mLang(z.bis)}</span><strong>${schnittText()} <small>von ${z.beutel} Beuteln im Monat</small></strong><span class="sh-spur"><i style="width:${Math.min(100, b / z.beutel * 100)}%"></i></span>${w ? `<p>${esc(w)}</p>` : ''}</a>` : ''}
       ${block('Als Nächstes', l.slice(0, 5).join('') || '<li class="r-leer">Nichts offen. Schön.</li>', '<a class="sh-link" href="#/planung">Planung</a>')}
       ${schnellFeld()}
+      ${buStreifen()}
       ${prBlock()}
       ${block('Stand', hLage())}`;
   },
-  nach: () => { prHolen(); },
+  nach: () => { prHolen(); buHolen(); },
 };
 
 /* ================= Planung ================= */
