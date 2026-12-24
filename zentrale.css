@@ -1,0 +1,47 @@
+/* Zentrale: Zimmer, Figuren, Post */
+.ze{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px;margin-bottom:34px}
+.ze-z{position:relative;display:block;color:inherit;text-decoration:none;transition:transform .25s var(--aus)}.ze-z:hover{transform:translateY(-3px)}.ze-z:active{transform:scale(.97)}
+.fi-b{display:block;width:100%!important;height:auto!important;border-radius:24px;font-family:"Urbanist",sans-serif;overflow:hidden}
+.ze-z .fi-b,.ze-gross .fi-b{box-shadow:0 0 0 1px rgba(255,255,249,.1)}.ze-z.arbeit .fi-b{box-shadow:0 0 0 2.5px var(--gut)}.ze-z.post .fi-b{box-shadow:0 0 0 2.5px var(--funke)}
+.ze-t{display:block;padding:9px 4px 0}.ze-t b{display:block;font-size:16.5px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ze-t small{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--leise)}
+.ze-t i{width:8px;height:8px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--leise)}.arbeit .ze-t i{background:var(--gut);box-shadow:none}.arbeit .ze-t small{color:var(--gut)}.pause .ze-t i{background:var(--warn);box-shadow:none}.post .ze-t i{background:var(--funke);box-shadow:none}
+.ze-z em{position:absolute;top:10px;left:10px;padding:3px 9px;border-radius:99px;background:var(--creme);color:var(--tief);font-style:normal;font-size:12.5px;font-weight:700}
+.ze-gross{display:block;width:100%;border-radius:24px}
+.ze-blase{position:relative;margin:14px 0 26px;padding:14px 18px;border-radius:20px;background:var(--creme);color:var(--tief);font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+.ze-blase::before{content:"";position:absolute;left:50%;top:-7px;width:16px;height:16px;margin-left:-8px;background:inherit;transform:rotate(45deg);border-radius:3px}
+.ze-str{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;padding:16px 18px 14px;margin-bottom:18px;border-radius:26px;background:var(--karte);text-decoration:none}.ze-str:hover{background:var(--heller)}
+.ze-koepfe{flex:1 0 100%;display:flex;gap:6px;justify-content:space-between;max-width:440px}.fi-k{flex:none;width:48px!important;height:48px!important;border-radius:13px;overflow:hidden}.ze-koepfe .fi-k{flex:0 1 58px;width:auto!important;height:auto!important;aspect-ratio:1;min-width:0;border-radius:15px}
+.ze-str-t{flex:1;padding-top:12px}.ze-str-t b{display:block;font-size:17px;font-weight:600}.ze-str-t small{font-size:14px;color:var(--leise)}.r-w.pr-w.gut{color:var(--gut)}
+
+.po{margin-bottom:34px}.po-l{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.po-l p{max-width:86%;padding:11px 15px;border-radius:20px;font-size:15.5px;line-height:1.42;overflow-wrap:anywhere}.po-l small{display:block;margin-top:4px;font-size:12.5px;opacity:.75}
+.po-l .po-ich{align-self:flex-end;background:var(--funke);color:var(--tief);border-bottom-right-radius:6px}.po-l .po-er{align-self:flex-start;background:var(--heller);border-bottom-left-radius:6px}.po-l .po-w{align-self:flex-end;padding:0 6px;font-size:13.5px;color:var(--leise)}
+.po-f{display:flex;align-items:flex-end;gap:8px;padding:6px 6px 6px 18px;border-radius:28px;background:var(--karte);box-shadow:inset 0 0 0 1px var(--linie)}.po-f:focus-within{background:var(--heller)}
+.po-f textarea{flex:1;min-width:0;min-height:44px;height:44px;padding:11px 0;border:0!important;background:none!important;resize:none;font-size:16.5px;line-height:1.35;outline:0}.po-f .rund{flex:none;background:var(--funke);color:var(--tief)}.po-f+.ruhig{margin-top:10px}
+
+/* Bewegung. Die Drehpunkte liegen an den Füßen, außer bei Teilen, die sich um sich selbst bewegen. */
+.fi{animation:fi-atmen 3.4s ease-in-out infinite;transform-origin:0 0}
+.fi-pup{transform:translate(var(--px,0),var(--py,0));transition:transform .18s ease-out}.fi-lid{animation:fi-blinzeln 4.6s infinite}
+.fi-balken,.fi-mund,.fi-dreh,.fi-blitz,.fi-funke{transform-box:fill-box;transform-origin:center}
+.fi-dreh{transform-box:view-box;transform-origin:0 -48px}
+.fi-balken{animation:fi-balken 2.6s ease-in-out infinite alternate}.arbeit .fi-balken{animation-duration:.42s}.schlaf .fi-balken{animation:none;transform:scaleY(.5)}
+.fi-funke{animation:fi-schweben 2.2s ease-in-out infinite}.arbeit .fi-funke{animation:fi-funke .7s ease-in-out infinite}.schlaf .fi-funke{animation:none;transform:translateY(4px) scale(.88)}
+.arbeit .fi-dreh{animation:fi-drehen 1.8s linear infinite}.fi-arm{transform-origin:50px -84px;transform:rotate(-26deg);transition:transform .6s}.arbeit .fi-arm{transform:none}
+.fi-blitz{opacity:0}.arbeit .fi-blitz{animation:fi-blitz 2.4s infinite}.arbeit .fi-rot{fill:#E8503A}
+.fi-glut{animation:fi-glut 4s linear infinite}.schlaf .fi-glut{animation:none;opacity:.25}
+.arbeit .fi{animation:fi-tanz .62s ease-in-out infinite}
+.f-dart .fi{animation:fi-wackeln 2.8s ease-in-out infinite}.f-dart.arbeit .fi{animation:fi-huepf .6s cubic-bezier(.3,.6,.4,1) infinite}.f-dart.schlaf .fi{animation:none;transform:rotate(13deg)}
+.f-friends .fi,.f-friends.arbeit .fi{animation:none}.fi-hopp{animation:fi-atmen 3s ease-in-out infinite}.arbeit .fi-hopp{animation:fi-tanz .7s ease-in-out infinite}
+.arbeit .fi-mund,.stups .fi-mund{animation:fi-reden .3s ease-in-out infinite alternate}
+.fi-b.stups .fi{animation:fi-huepf .5s cubic-bezier(.3,.6,.4,1) 2}.fi-b.f-friends.stups .fi{animation:none}.fi-b.stups .fi-hopp{animation:fi-huepf .5s cubic-bezier(.3,.6,.4,1) 2}
+.fi-funken{animation:fi-funken .8s ease-in-out infinite}.fi-dampf{animation:fi-dampf 2.6s ease-in-out infinite}.fi-brief{animation:fi-schweben 1.6s ease-in-out infinite}
+.fi-zzz text{animation:fi-zzz 3.6s ease-in-out infinite}.fi-zzz text:nth-child(2){animation-delay:.4s}.fi-zzz text:nth-child(3){animation-delay:.8s}
+@keyframes fi-atmen{50%{transform:translateY(-1.5px) scaleY(1.02)}}@keyframes fi-tanz{0%,100%{transform:rotate(-2.5deg)}50%{transform:translateY(-4px) rotate(2.5deg)}}
+@keyframes fi-wackeln{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}@keyframes fi-huepf{0%,100%{transform:scale(1.05,.94)}50%{transform:translateY(-13px)}}
+@keyframes fi-blinzeln{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}@keyframes fi-balken{from{transform:scaleY(.72)}to{transform:scaleY(1.12)}}
+@keyframes fi-schweben{50%{transform:translateY(-4px)}}@keyframes fi-funke{0%,100%{transform:scale(1)}50%{transform:translateY(-7px) scale(1.25)}}@keyframes fi-drehen{to{transform:rotate(360deg)}}
+@keyframes fi-reden{to{transform:scaleY(1.5)}}@keyframes fi-blitz{0%,70%,100%{opacity:0;transform:scale(.4)}78%{opacity:1;transform:scale(1.5)}}
+@keyframes fi-glut{0%{transform:none;opacity:0}30%{opacity:.9}100%{transform:translateY(-34px);opacity:0}}@keyframes fi-funken{0%,100%{opacity:.15}50%{opacity:.95}}
+@keyframes fi-dampf{0%,100%{opacity:.25}50%{opacity:1;transform:translateY(-3px)}}@keyframes fi-zzz{0%,100%{opacity:.2}50%{opacity:1}}
+@media (max-width:620px){.ze{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.fi-b *,.fi-k *{animation:none!important}}

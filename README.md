@@ -8,12 +8,12 @@ Vier Hauptseiten: Heute, Planung, Finanzen, Strategie. Alles andere liegt eine E
 - `js/speicher.js`: Speicher auf dem Gerät. `js/abgleich.js`: Abgleich über GitHub. `js/kern.js`: Regeln, Speichern, Seitenwechsel.
 - `js/aufgaben.js`: Heute, Planung, Aufgaben. `js/strategie.js`: Ziel, Vorhaben, Monatscheck, Geschäftsmodell. Startwerte kommen aus `strategie.json` im privaten Repository.
 - `js/projekte.js`: Projekte neben hinoko, mit Aufgaben und den letzten Änderungen von GitHub. Startwerte unter `projekte` in `strategie.json`.
-- `js/buero.js`: Büro, ein Zimmer je Projekt. Wer arbeitet, liest die App aus den Aktivitäten auf GitHub. Farben und Zubehör stehen in `BU_ART`.
+- `js/zentrale.js`: Zentrale, ein Zimmer je Projekt. Wer arbeitet, liest die App aus den Aktivitäten auf GitHub. `js/figuren.js`: die Logos als Figuren. `js/post.js`: Aufträge an Claude als Issues im privaten Repository, Antworten als Kommentare.
 - `js/seiten.js`: Rahmen, Beiträge, Kalender, Profil. `js/editor.js`: ein Beitrag und das Posten. `js/mehr.js`: Instagram-Zahlen, Tabelle, Diagramme.
 - `js/zahlen.js`, `js/finanzen.js`: Shop, Finanzübersicht, Ziele. `js/buchung.js`: Buchungen und Rechnungen. `js/plan.js`: Finanzplan. `js/euer.js`: EÜR als PDF und Mappe.
 - `js/pdflesen.js` liest Betrag, Datum und Absender aus PDF-Rechnungen, auf dem Gerät, mit pdf.js von Mozilla (`pdf/`, Apache-2.0).
 - `js/mobil.js`: Schnellzugriff, Teilen, Kalenderdatei, Einstellungen, Updates.
-- Marke, Farben, Säulen und Hinweise: `marke.json`. Aussehen: `stil.css`, `zahlen.css`.
+- Marke, Farben, Säulen und Hinweise: `marke.json`. Aussehen: `stil.css`, `zahlen.css`, `zentrale.css`.
 - Vor jedem Hochladen `python3 werkzeug/version.py` ausführen, sonst bemerken Geräte das Update nicht.
 
 ## Vorbereitete Beiträge

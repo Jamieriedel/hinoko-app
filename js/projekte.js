@@ -4,7 +4,7 @@
    Liegt ein Projekt auf GitHub, holt die App die letzten Änderungen von dort. Sie werden nur auf dem Gerät gemerkt. */
 
 const projekte = () => stListe('projekte');
-const prVon = id => projekte().find(p => p.id === id);
+const prVon = id => id === 'hinoko' ? HINOKO : projekte().find(p => p.id === id);
 const PR = { stand: null, laeuft: false };
 const PR_STAND = { aktiv: 'Aktiv', pause: 'Pausiert', fertig: 'Fertig' };
 const prArt = p => PR_STAND[p.s] ? p.s : 'aktiv';
@@ -40,15 +40,16 @@ SEITEN.projekt = {
     const p = prVon(S.param), s = prArt(p), l = vhAufgaben(p.id), offen = l.filter(x => !x.f), f = l.filter(x => x.f), st = PR.stand?.[p.repo], url = prLink(p.url);
     const aend = !p.repo ? '' : st?.l?.length ? st.l.slice(0, 5).map(x => `<li class="r"><span class="r-t pr-v"><b>${esc(x.t)}</b></span><span class="r-w pr-w">${gross(relTag(x.d))}</span></li>`).join('')
       : `<li class="r-leer">${st?.zu ? `${esc(p.repo.split('/')[1])} ist privat. Gib dem Schlüssel der App auf GitHub auch Zugriff auf dieses Repository, dann stehen die Änderungen hier.` : !st && navigator.onLine ? 'Wird geladen …' : 'Gerade nicht erreichbar.'}</li>`;
-    return `${p.w ? `<p class="lead">${esc(p.w)}</p>` : ''}
+    return `${buKopf(p)}${poFaden(p)}
+      ${p.w ? `<p class="lead">${esc(p.w)}</p>` : ''}
       ${url || p.repo ? `<div class="reihe pr-l">${url ? `<a class="knopf" href="${esc(url)}" target="_blank" rel="noopener">Öffnen</a>` : ''}${p.repo ? `<a class="knopf leise" href="https://github.com/${esc(p.repo)}" target="_blank" rel="noopener">GitHub</a>` : ''}</div>` : ''}
       ${block('Aufgaben', offen.map(x => aufZeile(x, true)).join('') || `<li class="r-leer">${l.length ? 'Alles erledigt.' : 'Was ist der nächste Schritt?'}</li>`)}
       ${schnellFeld(p.id)}
       ${f.length ? `<details class="klapp"><summary>Erledigt (${f.length})</summary><ul class="rl">${f.map(x => aufZeile(x, true)).join('')}</ul></details>` : ''}
       ${block('Zuletzt geändert', aend)}
-      <div class="reihe vh-k">${s === 'aktiv' ? '<button class="knopf leise" data-akt="prStatus" data-s="pause">Pausieren</button><button class="knopf leise" data-akt="prStatus" data-s="fertig">Fertig</button>' : '<button class="knopf" data-akt="prStatus" data-s="aktiv">Weitermachen</button>'}<button class="link" data-akt="prAendern">Bearbeiten</button></div>`;
+      ${p === HINOKO ? '' : `<div class="reihe vh-k">${s === 'aktiv' ? '<button class="knopf leise" data-akt="prStatus" data-s="pause">Pausieren</button><button class="knopf leise" data-akt="prStatus" data-s="fertig">Fertig</button>' : '<button class="knopf" data-akt="prStatus" data-s="aktiv">Weitermachen</button>'}<button class="link" data-akt="prAendern">Bearbeiten</button></div>`}`;
   },
-  nach: () => { prHolen(); },
+  nach: () => { prHolen(); buHolen(); poHolen(); poGelesen(S.param); },
 };
 AKT.prStatus = z => { const p = prVon(S.param), s = z.dataset.s; if (!p) return; stSetz('projekte', { ...p, s }); stSpeichern({ aktiv: 'Wieder aktiv.', pause: 'Pausiert.', fertig: 'Fertig.' }[s]); };
 
@@ -95,5 +96,5 @@ async function prHolen() {
       await kvSchreib('projektstand', PR.stand);
     }
   } catch (e) { console.warn('Projektstand', e?.message); } finally { PR.laeuft = false; }
-  if (JSON.stringify(PR.stand) !== vorher && ['uebersicht', 'projekte', 'projekt', 'buero'].includes(S.seite) && !beschaeftigt()) bleib();
+  if (JSON.stringify(PR.stand) !== vorher && ['uebersicht', 'projekte', 'projekt', 'zentrale'].includes(S.seite) && !beschaeftigt()) bleib();
 }
