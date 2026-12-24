@@ -25,8 +25,8 @@ const ICON = {
 const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 /* Vier Hauptseiten. Alles andere liegt eine Ebene darunter und führt mit „Zurück“ dorthin. */
 const NAV = [['uebersicht', 'Heute'], ['planung', 'Planung'], ['finanzen', 'Finanzen'], ['strategie', 'Strategie']];
-const ELTERN = { beitraege: 'planung', kalender: 'planung', raster: 'planung', buchungen: 'finanzen', plan: 'finanzen', euer: 'finanzen', verlauf: 'finanzen', ziele: 'strategie', zahlen: 'strategie', auswertung: 'strategie', check: 'strategie', grundlagen: 'strategie', vorhaben: 'strategie', einstellungen: 'uebersicht' };
-const haupt = k => ELTERN[k] || k;
+const ELTERN = { beitraege: 'planung', kalender: 'planung', raster: 'planung', buchungen: 'finanzen', plan: 'finanzen', euer: 'finanzen', verlauf: 'finanzen', ziele: 'strategie', zahlen: 'strategie', auswertung: 'strategie', check: 'strategie', grundlagen: 'strategie', vorhaben: 'strategie', projekte: 'uebersicht', projekt: 'projekte', einstellungen: 'uebersicht' };
+const haupt = k => ELTERN[k] ? haupt(ELTERN[k]) : k;
 const ueberfaellig = () => S.videos.filter(v => stand(v) === 'faellig').length + offeneAufgaben().filter(x => x.d && x.d < heute()).length;
 
 function renderNav() {
@@ -42,7 +42,7 @@ AKT.leiste = z => { if (S.seite === z.dataset.k) window.scrollTo({ top: 0, behav
 
 function kopf(s) {
   const e = ELTERN[S.seite], unter = s.unter?.() || '', rechts = s.rechts?.() || '';
-  return `<header class="kopf ${e ? 'tief' : ''}"><div class="kopf-t">${e ? `<a class="zurueck" href="#/${e}">${icon('links')}${NAV.find(([k]) => k === e)[1]}</a>` : ''}<h1>${esc(s.titel)}</h1>${unter ? `<p>${unter}</p>` : ''}</div>${rechts ? `<div class="kopf-r">${rechts}</div>` : ''}</header>`;
+  return `<header class="kopf ${e ? 'tief' : ''}"><div class="kopf-t">${e ? `<a class="zurueck" href="#/${e}">${icon('links')}${NAV.find(([k]) => k === e)?.[1] || SEITEN[e].titel}</a>` : ''}<h1>${esc(s.titel)}</h1>${unter ? `<p>${unter}</p>` : ''}</div>${rechts ? `<div class="kopf-r">${rechts}</div>` : ''}</header>`;
 }
 function render() {
   renderNav();

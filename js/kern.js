@@ -215,6 +215,7 @@ function route() {
   if (S.offen) schliesse(true);
   seite = ALT[seite] || seite;
   if (seite === 'vorhaben') { S.param = param || ''; if (!vorhaben().some(v => v.id === S.param)) seite = 'strategie'; }
+  if (seite === 'projekt') { S.param = param || ''; if (!prVon(S.param)) seite = 'projekte'; }
   const neu = SEITEN[seite] && navDa(seite) ? seite : 'uebersicht';
   if (neu !== S.seite) { S.wahlAn = false; S.wahl.clear(); }
   S.seite = neu;

@@ -85,7 +85,7 @@ const checkFokus = () => { const m = heute().slice(0, 7); return (checkVon(m)?.f
 function checkWerte(m) {
   const s = S.shop && shopMonate().find(x => x.m === m), b = buchungen().filter(x => x.d.startsWith(m)), e = cent(b.reduce((a, x) => a + (x.art === 'ein' ? 1 : -1) * wert(x), 0));
   return [...(S.shop ? [['Beutel', s?.beutel ?? 0, fmtZahl], ['Umsatz', s?.umsatz || 0, eur], ['Bestellungen', s?.bestellungen || 0, fmtZahl]] : []), ['Ergebnis', e, plusMinus],
-    ['Beiträge', alleBeitraege().filter(v => hatGepostet(v) && gepostetAm(v).startsWith(m)).length, fmtZahl], ['Erledigte Aufgaben', aufgaben().filter(x => x.f?.startsWith(m)).length, fmtZahl]];
+    ['Beiträge', alleBeitraege().filter(v => hatGepostet(v) && gepostetAm(v).startsWith(m)).length, fmtZahl], ['Erledigte Aufgaben', aufgaben().filter(x => x.f?.startsWith(m) && !prVon(x.v)).length, fmtZahl]];
 }
 const CH = { m: '' };
 SEITEN.check = {

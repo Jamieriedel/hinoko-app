@@ -2,7 +2,7 @@
 /* hinoko · Aufgaben, Startseite „Heute“ und „Planung“.
    Grundlage ist strategie.json aus dem privaten Repository, eigene Änderungen liegen in S.einstellungen.strategie und überdecken sie je Eintrag. */
 
-const stEigen = () => { const e = S.einstellungen.strategie ??= {}; for (const k of ['aufgaben', 'vorhaben', 'weg', 'checks']) e[k] ??= []; e.modell ??= {}; return e; };
+const stEigen = () => { const e = S.einstellungen.strategie ??= {}; for (const k of ['aufgaben', 'vorhaben', 'projekte', 'weg', 'checks']) e[k] ??= []; e.modell ??= {}; return e; };
 function stListe(art) {
   const e = stEigen(), grund = S.strategie?.[art] || [], eigen = new Map(e[art].map(x => [x.id, x])), aus = [];
   for (const x of grund) if (!e.weg.includes(x.id)) aus.push(eigen.get(x.id) || x);
@@ -25,7 +25,7 @@ const pfeil = () => `<svg class="r-pf" viewBox="0 0 24 24" aria-hidden="true"><p
 /* Eine Zeile, die irgendwohin führt */
 const wegZeile = ({ ziel, akt, t, u = '', w = '', heiss }) => `<li><${ziel ? `a href="${ziel}"` : `button data-akt="${akt}"`} class="r"><span class="r-t"><b>${esc(t)}</b>${u ? `<small class="${heiss ? 'warn' : ''}">${esc(u)}</small>` : ''}</span>${w === '' ? '' : `<span class="r-w">${esc(w)}</span>`}${pfeil()}</${ziel ? 'a' : 'button'}></li>`;
 function aufZeile(x, ohneVorhaben) {
-  const v = !ohneVorhaben && vorhaben().find(y => y.id === x.v), spaet = !x.f && x.d && x.d < heute();
+  const v = !ohneVorhaben && (vorhaben().find(y => y.id === x.v) || prVon(x.v)), spaet = !x.f && x.d && x.d < heute();
   return `<li class="r ${x.f ? 'aus' : ''}"><button class="kreis" data-akt="aufAb" data-id="${x.id}" role="checkbox" aria-checked="${!!x.f}" aria-label="${esc(x.t)} erledigt"></button>
     <button class="r-t" data-akt="aufAuf" data-id="${x.id}"><b>${esc(x.t)}</b>${v || x.n ? `<small>${esc(v ? v.t : x.n)}</small>` : ''}</button>${x.d ? `<span class="r-w ${spaet ? 'warn' : ''}">${wannKurz(x.f || x.d)}</span>` : ''}</li>`;
 }
@@ -62,11 +62,11 @@ AKT.aufAb = z => {
   z.setAttribute('aria-checked', 'true'); speichereEinstellungen(); setTimeout(() => { if (!$('#dlg').open && !S.offen) bleib(); }, 420);
 };
 async function aufForm(x, vor = {}) {
-  const l = vorhaben().filter(v => v.s !== 'fertig' || v.id === x?.v), y = x || vor;
+  const y = x || vor, l = vorhaben().filter(v => v.s !== 'fertig' || v.id === y.v), pr = projekte().filter(p => prArt(p) !== 'fertig' || p.id === y.v), wahl = z => z.map(v => `<option value="${v.id}" ${v.id === y.v ? 'selected' : ''}>${esc(v.t)}</option>`).join('');
   const ok = await dialog(`<form method="dialog"><h2>${x ? 'Aufgabe' : 'Neue Aufgabe'}</h2>
     <label class="m-feld">Was ist zu tun?<input type="text" id="uT" maxlength="140" value="${esc(y.t || '')}" autocomplete="off" required></label>
     <div class="m-zwei"><label class="m-feld">Bis wann<input type="date" id="uD" value="${y.d || ''}"></label>
-    <label class="m-feld">Gehört zu<select id="uV"><option value="">Kein Vorhaben</option>${l.map(v => `<option value="${v.id}" ${v.id === y.v ? 'selected' : ''}>${esc(v.t)}</option>`).join('')}</select></label></div>
+    <label class="m-feld">Gehört zu<select id="uV"><option value="">Nichts davon</option>${l.length ? `<optgroup label="Vorhaben">${wahl(l)}</optgroup>` : ''}${pr.length ? `<optgroup label="Projekte">${wahl(pr)}</optgroup>` : ''}</select></label></div>
     <label class="m-feld">Notiz<textarea id="uN" rows="2">${esc(y.n || '')}</textarea></label>
     <div class="reihe ende">${x ? '<button class="knopf rot" value="weg" formnovalidate>Löschen</button>' : '<button class="knopf leise" value="" formnovalidate>Abbrechen</button>'}<button class="knopf" value="ja">Speichern</button></div></form>`);
   if (ok === 'weg') { stWeg('aufgaben', x.id); return stSpeichern('Gelöscht.'); }
@@ -75,7 +75,7 @@ async function aufForm(x, vor = {}) {
   for (const k of ['d', 'v', 'n']) if (!neu[k]) delete neu[k];
   stSetz('aufgaben', neu); stSpeichern(x ? '' : 'Aufgabe angelegt.');
 }
-AKT.aufNeu = () => aufForm(null, S.seite === 'vorhaben' ? { v: S.param } : {});
+AKT.aufNeu = () => aufForm(null, ['vorhaben', 'projekt'].includes(S.seite) ? { v: S.param } : {});
 AKT.aufAuf = z => { const x = aufgaben().find(y => y.id === z.dataset.id); if (x) aufForm(x); };
 
 /* ================= Heute ================= */
@@ -113,8 +113,10 @@ SEITEN.uebersicht = {
     return `${z ? `<a class="held hz" href="#/strategie"><span class="sh-label">Ziel bis Ende ${mLang(z.bis)}</span><strong>${schnittText()} <small>von ${z.beutel} Beuteln im Monat</small></strong><span class="sh-spur"><i style="width:${Math.min(100, b / z.beutel * 100)}%"></i></span>${w ? `<p>${esc(w)}</p>` : ''}</a>` : ''}
       ${block('Als Nächstes', l.slice(0, 5).join('') || '<li class="r-leer">Nichts offen. Schön.</li>', '<a class="sh-link" href="#/planung">Planung</a>')}
       ${schnellFeld()}
+      ${prBlock()}
       ${block('Stand', hLage())}`;
   },
+  nach: () => { prHolen(); },
 };
 
 /* ================= Planung ================= */
@@ -123,7 +125,7 @@ const PL = { art: 'alles', mehr: new Set() };
 function plGruppen() {
   const h = heute(), so = iso(plusTage(montag(new Date()), 6)), so2 = iso(plusTage(montag(new Date()), 13)), g = { spaet: [], heute: [], woche: [], naechste: [], spaeter: [], ohne: [] };
   const wohin = d => !d ? 'ohne' : d < h ? 'spaet' : d === h ? 'heute' : d <= so ? 'woche' : d <= so2 ? 'naechste' : 'spaeter';
-  const wartet = new Set(vorhaben().filter(v => v.s === 'spaeter').map(v => v.id));   // was zu „Später“ gehört, steht nur dort
+  const wartet = new Set([...vorhaben().filter(v => v.s === 'spaeter'), ...projekte().filter(p => prArt(p) === 'pause')].map(v => v.id));   // was zu „Später“ oder einem pausierten Projekt gehört, steht nur dort
   if (PL.art !== 'posts') for (const x of offeneAufgaben()) if (x.d || !wartet.has(x.v)) g[wohin(x.d)].push([x.d || '', aufZeile(x)]);
   if (PL.art !== 'aufgaben') { for (const v of offeneMitTermin()) g[wohin(v.plan.datum)].push([v.plan.datum, postZeile(v)]); for (const v of ideen()) g.ohne.push(['', postZeile(v)]); }
   for (const k of Object.keys(g)) if (k !== 'ohne') g[k].sort((a, b) => a[0].localeCompare(b[0]));
