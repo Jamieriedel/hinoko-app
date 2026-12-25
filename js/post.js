@@ -42,7 +42,7 @@ document.addEventListener('input', e => { if (e.target.matches('.po-f textarea')
 document.addEventListener('submit', async e => {
   const f = e.target.closest('form.po-f'); if (!f) return; e.preventDefault();
   const z = $('textarea', f), t = z.value.trim(), p = prVon(f.dataset.p), b = $('button', f); if (!t || !p || b.disabled) { z.focus(); return; }
-  if (!poAn()) { const ok = await dialog(`<form method="dialog"><h2>Noch nicht eingerichtet</h2><p>Ich kann den Auftrag erst mal als Aufgabe merken. Oder du richtest die Zentrale jetzt ein, das geht einmal und dauert ein paar Minuten.</p><div class="reihe ende"><button class="knopf leise" value="auf">Als Aufgabe merken</button><button class="knopf" value="ein">Einrichten</button></div></form>`);
+  if (!poAn()) { const ok = await dialog(`<form method="dialog"><h2>Noch nicht eingerichtet</h2><p>Ich kann den Auftrag erst mal als Aufgabe merken. Oder du richtest die Aufträge jetzt ein, das geht einmal und dauert ein paar Minuten.</p><div class="reihe ende"><button class="knopf leise" value="auf">Als Aufgabe merken</button><button class="knopf" value="ein">Einrichten</button></div></form>`);
     if (ok === 'auf') { stSetz('aufgaben', { id: neueId(), t: t.slice(0, 140), ...(t.length > 140 ? { n: t } : {}), v: p.id }); z.value = ''; stSpeichern('Als Aufgabe gemerkt.'); } else if (ok === 'ein') AKT.poEin(); return; }
   b.disabled = true;
   const vor = poListe(p.id)[0], text = `${t}\n\n---\nProjekt: ${p.t}\nRepository: ${p.repo || 'noch keins'}${vor ? `\nVorheriger Auftrag: #${vor.nr}` : ''}\n<!-- zentrale:${p.id} -->`;
@@ -66,7 +66,7 @@ const poAuftrag = () => `Du bist der Agent hinter der Zentrale in Jamies hinoko-
 AKT.poEin = async () => {
   if (!AB.cfg) return AKT.abEin();
   const repos = [...new Set([AB.cfg.repo, ...buZimmer().map(p => p.repo).filter(Boolean)])];
-  const ok = await dialog(`<form method="dialog"><h2>Zentrale einrichten</h2><ol class="m-schritte">
+  const ok = await dialog(`<form method="dialog"><h2>Aufträge an Claude einrichten</h2><ol class="m-schritte">
       <li><a class="link" href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">Schlüssel auf GitHub öffnen</a> und bei „Repository permissions“ <b>Issues: Read and write</b> dazunehmen.</li>
       <li><a class="link" href="https://claude.ai/code/routines" target="_blank" rel="noopener">Geplante Aufgabe bei Claude anlegen</a> und die <button type="button" class="link" data-akt="poKopier">Anweisung einsetzen</button>.</li>
       <li>Repositories dazunehmen: ${repos.map(r => esc(r.split('/')[1])).join(', ')}.</li>

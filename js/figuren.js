@@ -84,8 +84,8 @@ const figurKlein = (p, st, i = 0) => { const k = figurArt(p); return `<svg class
 /* Augen folgen Finger und Maus */
 let blickRaf = 0;
 function figurBlick(e) {
-  if (blickRaf || !$('.fi-b,.fi-k')) return;
-  blickRaf = requestAnimationFrame(() => { blickRaf = 0; $$('.fi-b,.fi-k').forEach(s => { const r = s.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, d = Math.hypot(dx, dy) || 1, k = 3.2 * Math.min(1, d / 50); s.style.setProperty('--px', `${dx / d * k}px`); s.style.setProperty('--py', `${dy / d * k}px`); }); });
+  if (blickRaf || !$('.fi-b,.fi-k,.we-f')) return;
+  blickRaf = requestAnimationFrame(() => { blickRaf = 0; $$('.fi-b,.fi-k,.we-f').forEach(s => { const r = s.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, d = Math.hypot(dx, dy) || 1, k = 3.2 * Math.min(1, d / 50); s.style.setProperty('--px', `${dx / d * k}px`); s.style.setProperty('--py', `${dy / d * k}px`); }); });
 }
 addEventListener('pointermove', figurBlick, { passive: true }); addEventListener('pointerdown', figurBlick, { passive: true });
 AKT.stups = z => { const f = $('.fi-b', z); f.classList.remove('stups'); void f.getBoundingClientRect(); f.classList.add('stups'); try { navigator.vibrate?.(12); } catch { /* egal */ } };

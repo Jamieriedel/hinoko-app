@@ -1,6 +1,6 @@
 /* Hält die App offline bereit. VERSION und DATEIEN setzt werkzeug/version.py. */
-const VERSION = '751f93a442';
-const DATEIEN = ["./", "fonts/playfair.woff2", "fonts/urbanist.woff2", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maske.png", "icon.png", "js/abgleich.js", "js/aufgaben.js", "js/buchung.js", "js/editor.js", "js/euer.js", "js/figuren.js", "js/finanzen.js", "js/kern.js", "js/mehr.js", "js/mobil.js", "js/pdflesen.js", "js/plan.js", "js/post.js", "js/projekte.js", "js/seiten.js", "js/speicher.js", "js/start.js", "js/strategie.js", "js/zahlen.js", "js/zentrale.js", "manifest.webmanifest", "marke.json", "stil.css", "zahlen.css", "zentrale.css"];
+const VERSION = '009b64af38';
+const DATEIEN = ["./", "fonts/playfair.woff2", "fonts/urbanist.woff2", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maske.png", "icon.png", "js/abgleich.js", "js/aufgaben.js", "js/buchung.js", "js/editor.js", "js/euer.js", "js/figuren.js", "js/finanzen.js", "js/kern.js", "js/mehr.js", "js/mobil.js", "js/pdflesen.js", "js/plan.js", "js/post.js", "js/projekte.js", "js/seiten.js", "js/speicher.js", "js/start.js", "js/strategie.js", "js/welt.js", "js/zahlen.js", "js/zentrale.js", "manifest.webmanifest", "marke.json", "stil.css", "zahlen.css", "zentrale.css"];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open('hinoko-' + VERSION);
   await c.addAll(DATEIEN.map(d => new Request(d, { cache: 'reload' })));
@@ -17,9 +17,9 @@ self.addEventListener('fetch', e => {
     const c = await caches.open('hinoko-' + VERSION);
     const da = await c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true });
     if (da) return da;
-    if (!u.pathname.includes('/pdf/')) return fetch(e.request);
-    // Der PDF-Leser ist groß und wird erst beim ersten Gebrauch geholt, danach geht er auch offline
-    const p = await caches.open('pdf-4.10.38'), alt = await p.match(e.request); if (alt) return alt;
+    if (!/\/(pdf|ocr)\//.test(u.pathname)) return fetch(e.request);
+    // PDF-Leser und Texterkennung sind groß und werden erst beim ersten Gebrauch geholt, danach gehen sie auch offline
+    const p = await caches.open(u.pathname.includes('/ocr/') ? 'ocr-7.0.0' : 'pdf-4.10.38'), alt = await p.match(e.request); if (alt) return alt;
     const r = await fetch(e.request); if (r.ok) p.put(e.request, r.clone()); return r;
   })());
 });

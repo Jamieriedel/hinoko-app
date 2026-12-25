@@ -31,8 +31,8 @@ SEITEN.finanzen = {
   eng: true, titel: 'Finanzen',
   render() {
     const alle = buchungen(), j = alle.length && !alle.some(x => x.d.startsWith(heute().slice(0, 4))) ? alle[0].d.slice(0, 4) : heute().slice(0, 4), l = alle.filter(x => x.d.startsWith(j)), s = a => l.filter(x => x.art === a).reduce((n, x) => n + wert(x), 0);
-    const knoepfe = `<div class="reihe zwei"><button class="knopf" data-akt="fiNeu">Ausgabe eintragen</button>${einleseKnopf('leise')}</div>`;
-    if (!alle.length) return `<p class="lead">Trag deine erste Ausgabe ein oder lies Rechnungen als PDF ein. Betrag, Datum und Absender erkennt die App selbst.</p>${knoepfe}`;
+    const knoepfe = `${belegFeld()}<div class="re-hand"><button class="link" data-akt="fiNeu">Ausgabe von Hand eintragen</button></div>`;
+    if (!alle.length) return `<p class="lead">Trag deine erste Ausgabe ein oder lies eine Rechnung ein.</p>${knoepfe}`;
     const letzte = fiListe('ausgaben')[0]?.d, alt = letzte && abstand(letzte) < -40, ohne = l.filter(brauchtBeleg).length, offen = offeneBelege().length, pj = planJahr(), pl = planVon(pj), pr = euerPruefung(euJahr()).length, e = cent(s('ein') - s('aus'));
     return `<section class="held hz"><span class="sh-label">Ergebnis ${j}</span><strong>${plusMinus(e)}</strong><div class="hz-zwei"><span>Eingenommen <b>${eur(s('ein'))}</b></span><span>Ausgegeben <b>${eur(s('aus'))}</b></span></div>${alt ? `<p>Zu gut gerechnet: Seit dem ${fmtVoll(letzte)} ist keine Ausgabe erfasst.</p>` : ''}</section>
       ${knoepfe}

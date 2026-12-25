@@ -9,7 +9,8 @@ const uhrzeit = z => new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute:
 
 AKT.schnell = async () => {
   const ok = await dialog(`<form method="dialog"><h2>Neu</h2><div class="m-wahl">
-    ${[['aufgabe', 'planung', 'Aufgabe'], ['neu', 'Bild', 'Beitrag'], ['ausgabe', 'buchungen', 'Ausgabe'], ['einnahme', 'finanzen', 'Einnahme']].map(([k, i, t]) => `<button value="${k}">${icon(i)}<b>${t}</b></button>`).join('')}</div>
+    ${[['aufgabe', 'planung', 'Aufgabe'], ['neu', 'Bild', 'Beitrag'], ['ausgabe', 'buchungen', 'Ausgabe'], ['einnahme', 'finanzen', 'Einnahme']].map(([k, i, t]) => `<button value="${k}">${icon(i)}<b>${t}</b></button>`).join('')}
+    <label class="m-label">${icon('klammer')}<b>Rechnung einlesen</b><input type="file" accept="application/pdf,image/*" multiple data-wechsel="belegeLesen"></label></div>
     <div class="reihe ende"><button class="knopf leise" value="">Abbrechen</button></div></form>`);
   ({ aufgabe: AKT.aufNeu, neu: AKT.neu, ausgabe: AKT.fiNeu, einnahme: AKT.fiNeuEin })[ok]?.();
 };

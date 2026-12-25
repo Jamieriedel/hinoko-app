@@ -72,7 +72,7 @@ function passend(b, liste = buchungen().filter(brauchtBeleg)) {
   return liste.filter(x => Math.abs(x.b - e.b) < .011 && nah(x) <= 45).sort((x, y) => (gleich(y) ? 60 : 0) - (gleich(x) ? 60 : 0) + nah(x) - nah(y))[0] || null;
 }
 const belegName = b => b.erk?.l || b.name.replace(/\.[^.]+$/, '');
-const belegText = b => [b.erk?.b ? eur2(b.erk.b) : b.typ === 'bild' ? 'Foto, Betrag trägst du selbst ein' : 'Betrag nicht erkannt', b.erk?.d ? fmtVoll(b.erk.d) : ''].filter(Boolean).join(' · ');
+const belegText = b => [b.erk?.b ? eur2(b.erk.b) : 'Betrag nicht erkannt', b.erk?.d ? fmtVoll(b.erk.d) : ''].filter(Boolean).join(' · ');
 function belegEingang() {
   const l = offeneBelege(); if (!l.length) return '';
   const frei = buchungen().filter(brauchtBeleg), treffer = l.map(b => { const x = passend(b, frei); if (x) frei.splice(frei.indexOf(x), 1); return x; }), n = treffer.filter(Boolean).length;
@@ -100,18 +100,45 @@ AKT.belegAuf = async z => {
   await dialog(`<form method="dialog" class="m-foto"><h2>${esc(b ? belegName(b) : 'Rechnung')}</h2>${url ? `<img src="${url}" alt="Rechnung">` : '<p>Keine Vorschau möglich.</p>'}<div class="reihe ende"><button type="button" class="knopf leise" data-akt="belegTeilen" data-p="${esc(p)}">${teiltDateien() ? 'Teilen' : 'Sichern'}</button><button class="knopf" value="">Schließen</button></div></form>`, 'breit');
 };
 AKT.belegTeilen = z => gibDateien([z.dataset.p]);
-EIN.belegeLesen = async z => {
-  const l = [...z.files]; z.value = ''; if (!l.length) return;
-  let n = 0, doppelt = 0;
-  for (const f of l) {
-    if ((S.belege || []).some(b => b.gr === f.size && b.name === saubererName(f.name).replace(/\.(jpe?g|png|heic|webp)$/i, '.jpg'))) { doppelt++; continue; }
-    toast(`Lese ${n + 1} von ${l.length} …`);
-    try { await dateiNeu('beleg', 'offen', f.name, f); n++; } catch (e) { toast(`${f.name}: ${e.message}`); }
+/* Nimmt PDFs und Fotos an, egal ob ausgewählt, fotografiert oder hineingezogen. Eine einzelne landet direkt im ausgefüllten Formular. */
+let liestGerade = false;
+async function belegeAufnehmen(dateien) {
+  const l = [...dateien].filter(f => /^image\/|pdf$/.test(f.type) || /\.(pdf|jpe?g|png|heic|webp)$/i.test(f.name)); if (!l.length) return toast('Das geht nur mit PDF oder Bild.');
+  if (liestGerade) return toast('Ich lese noch die letzte.'); liestGerade = true;
+  if ($('#dlg').open) $('#dlg').close('');
+  document.body.insertAdjacentHTML('beforeend', '<div class="re-liest" role="status"><i></i><span></span></div>');
+  const box = $('.re-liest'), sag = t => { $('span', box).textContent = t; }, neu = []; let doppelt = 0, fehler = '';
+  try {
+    for (const [i, f] of l.entries()) {
+      if ((S.belege || []).some(b => b.gr === f.size && b.name === saubererName(f.name).replace(/\.(jpe?g|png|heic|webp)$/i, '.jpg'))) { doppelt++; continue; }
+      sag(l.length > 1 ? `Lese ${i + 1} von ${l.length} …` : 'Lese die Rechnung …');
+      try { neu.push(await dateiNeu('beleg', 'offen', f.name, f)); } catch (e) { fehler = `${f.name}: ${e.message}`; }
+    }
+    await neuLaden();
+  } finally { liestGerade = false; box.remove(); }
+  if (fehler) toast(fehler);
+  if (neu.length === 1) {
+    const b = S.belege.find(x => x.p === neu[0]), x = b && passend(b);
+    if (S.seite === 'buchungen' || S.seite === 'finanzen') bleib(); else location.hash = '#/finanzen';
+    if (!x) { if (!b?.erk?.b) toast('Den Betrag konnte ich nicht sicher lesen, trag ihn kurz ein.'); return AKT.belegNeu({ dataset: { p: neu[0] } }); }
+    if (await frage('Passt das zusammen?', `Die Rechnung über ${eur2(b.erk.b)} gehört wohl zu ${esc(buName(x))} vom ${fmtVoll(x.d)}.`, 'Zuordnen', '')) return AKT.belegZu({ dataset: { id: x.id, p: neu[0] } });
+    return;
   }
-  await neuLaden(); if (S.seite !== 'buchungen') location.hash = '#/buchungen'; else bleib();
-  toast(`${mehrzahl(n, 'Rechnung', 'Rechnungen')} eingelesen${doppelt ? `, ${doppelt} schon vorhanden` : ''}.`);
-};
+  if (S.seite !== 'buchungen') location.hash = '#/buchungen'; else bleib();
+  if (!fehler) toast(neu.length ? `${mehrzahl(neu.length, 'Rechnung', 'Rechnungen')} eingelesen${doppelt ? `, ${doppelt} schon vorhanden` : ''}.` : 'Die hab ich schon.');
+}
+EIN.belegeLesen = z => { const l = [...z.files]; z.value = ''; if (l.length) return belegeAufnehmen(l); };
 const einleseKnopf = (klasse = '') => `<label class="knopf ${klasse}">Rechnungen einlesen<input type="file" accept="application/pdf,image/*" multiple data-wechsel="belegeLesen"></label>`;
+/* Großes Feld auf der Finanzseite */
+const belegFeld = () => `<section class="re-feld"><div><b>Rechnung rein, fertig</b><small>Foto oder PDF. Betrag, Datum und Absender lese ich aus.<span class="nur-maus"> Du kannst sie auch einfach ins Fenster ziehen.</span></small></div>
+  <div class="reihe zwei"><label class="knopf nur-finger">Fotografieren<input type="file" accept="image/*" capture="environment" data-wechsel="belegeLesen"></label><label class="knopf">PDF oder Bild<input type="file" accept="application/pdf,image/*" multiple data-wechsel="belegeLesen"></label></div></section>`;
+/* Überall in der App hineinziehen. Im Beitragseditor gilt dessen eigenes Feld. */
+let zieht = 0;
+const zugDatei = e => !S.offen && e.dataTransfer?.types?.includes('Files');
+addEventListener('dragenter', e => { if (zugDatei(e)) { zieht++; document.body.classList.add('re-zieht'); } });
+addEventListener('dragleave', e => { if (zugDatei(e) && --zieht <= 0) { zieht = 0; document.body.classList.remove('re-zieht'); } });
+addEventListener('dragover', e => { if (zugDatei(e)) e.preventDefault(); });
+addEventListener('drop', e => { if (!zugDatei(e)) return; e.preventDefault(); zieht = 0; document.body.classList.remove('re-zieht'); if (e.dataTransfer.files.length) belegeAufnehmen(e.dataTransfer.files); });
 
 /* ================= Buchungen ================= */
 
@@ -151,7 +178,7 @@ const fiSpeichern = t => { speichereEinstellungen(); bleib(); toast(t); };
 
 async function fiForm(aus, x, vor = {}) {
   const v = x || vor, namen = [...new Set(buchungen().filter(y => y.art === (aus ? 'aus' : 'ein') && !y.shop).map(y => y.t))].slice(0, 80), offen = aus && !v.beleg ? offeneBelege() : [], tief = !!(x && (x.g || x.nd || x.ant < 100));
-  const kat = v.k || (vor.t && kategorieVon(vor.t)) || 'Wareneinkauf Kaffee';
+  const kat = v.k || (vor.t && kategorieVon(vor.t)) || (vor.beleg ? 'Sonstiges' : 'Wareneinkauf Kaffee');
   const ok = await dialog(`<form method="dialog"><h2>${x ? `${aus ? 'Ausgabe' : 'Einnahme'} ändern` : aus ? 'Neue Ausgabe' : 'Neue Einnahme'}</h2>
     <label class="m-feld gross">Betrag in Euro<input type="text" id="fB" inputmode="decimal" value="${v.b ? komma(v.b, 2) : ''}" placeholder="0,00" autocomplete="off" required></label>
     <label class="m-feld">Wofür<input type="text" id="fT" maxlength="80" list="fL" data-ein="fiName" value="${esc(v.t || '')}" placeholder="${aus ? 'z. B. DHL Porto' : 'z. B. Barverkauf Markt'}" autocomplete="off" required></label><datalist id="fL">${namen.map(n => `<option value="${esc(n)}">`).join('')}</datalist>

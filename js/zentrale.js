@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Zentrale: jedes Projekt hat ein Zimmer mit eigenen Agenten (Figuren in figuren.js, Aufträge in post.js).
+/* hinoko · Zentrale: was in den Projekten gerade passiert (gezeichnet in welt.js, Figuren in figuren.js, Aufträge in post.js).
    Ob dort gearbeitet wird, zeigt GitHub: Wer in der letzten Stunde etwas hochgeladen hat, arbeitet. Jeder Zweig (Branch) zählt als ein Agent.  */
 
 const BU = { daten: null, laeuft: false, uhr: 0 };
@@ -31,18 +31,17 @@ function buSumme(l) {
 
 /* ---------- Seiten ---------- */
 
-const buWer = o => o.wer.length > 1 ? `${o.wer.length} arbeiten` : buWort[o.st];
-const buZeit = o => o.st === 'arbeit' || !o.z ? '' : ` · ${relTag(iso(new Date(o.z)))}`;
 SEITEN.zentrale = {
-  eng: true, titel: 'Zentrale', unter: () => buSumme(buZimmer().map(buLage)),
+  eng: true, titel: WELT, unter: () => buSumme(buZimmer().map(buLage)),
   render() {
-    const l = buZimmer().map(buLage), post = poListe().filter(x => x.neu || !x.antworten.length).slice(0, 4), an = l.filter(o => o.wer.length);
-    return `<div class="ze">${l.map(o => `<a class="ze-z ${o.st}" href="#/projekt/${esc(o.p.id)}">${buehne(o.p, o.st, Math.max(1, o.wer.length))}<span class="ze-t"><b>${esc(o.p.t)}</b><small><i></i><span>${buWer(o)}${buZeit(o)}</span></small></span>${poNeu(o.p.id) ? '<em>Neu</em>' : ''}</a>`).join('')}</div>
+    const l = buZimmer().map(buLage), post = poListe().filter(x => x.neu || !x.antworten.length).slice(0, 4), an = l.filter(o => o.wer.length), rest = l.filter(o => !o.wer.length).sort((a, b) => b.z - a.z);
+    return `${weSzene(l)}
       ${block('Post', post.map(x => `<li><a class="r" href="#/projekt/${esc(x.p)}">${figurKlein(buP(x.p), x.neu ? 'pause' : 'post')}<span class="r-t"><b>${esc(x.neu ? `Antwort: ${buP(x.p).t}` : buP(x.p).t)}</b><small class="pr-u">${esc(x.neu ? poText(x.antworten.at(-1).t) : x.t)}</small></span><span class="r-w pr-w">${gross(buVor(x.neu ? x.antworten.at(-1).z : x.z))}</span>${pfeil()}</a></li>`).join(''))}
       ${block('Gerade dran', an.flatMap(o => o.wer.map((w, i) => `<li><a class="r" href="#/projekt/${esc(o.p.id)}">${figurKlein(o.p, 'arbeit', i)}<span class="r-t"><b>${esc(FIGUR[figurArt(o.p)].namen[i] || o.p.t)} · ${esc(o.p.t)}</b><small class="pr-u">${esc(w.t || buAst(w.ast))}</small></span><span class="r-w pr-w gut">${gross(buVor(w.z))}</span>${pfeil()}</a></li>`)).join(''))}
-      <p class="ruhig">Tipp ein Projekt an, um zu sehen, was los ist, oder um einen Auftrag zu geben. Wach ist, wer in der letzten Stunde etwas auf GitHub hochgeladen hat.</p>`;
+      ${block(an.length ? 'Die anderen' : 'Zuletzt', rest.map(o => `<li><a class="r" href="#/projekt/${esc(o.p.id)}">${figurKlein(o.p, o.st)}<span class="r-t"><b>${esc(o.p.t)}</b><small class="pr-u">${esc(o.text)}</small></span>${o.z ? `<span class="r-w pr-w">${gross(buVor(o.z))}</span>` : ''}${pfeil()}</a></li>`).join(''))}
+      <details class="klapp"><summary>Woher weiß die App, wer arbeitet?</summary><p>Von GitHub. Arbeitet ein Claude-Chat an einem Projekt, lädt er seinen Stand in einen eigenen Zweig hoch. Jeder Zweig mit einem Stand aus der letzten Stunde ist ein Agent vor seinem Haus. Was er macht, steht in seiner letzten Notiz.</p><p>Danach geht er ans Feuer, nach zwölf Stunden schläft er. Wer noch nichts hochgeladen hat, ist hier nicht zu sehen. Und wer gerade fertig ist, steht noch bis zu einer Stunde da.</p></details>`;
   },
-  nach: () => { prHolen(); buHolen(); poHolen(); },
+  nach: () => { weStart(); prHolen(); buHolen(); poHolen(); },
 };
 const buP = id => prVon(id) || HINOKO;
 /* Was die Figur auf der Projektseite sagt */
@@ -60,7 +59,7 @@ function buKopf(p) {
 /* Streifen auf der Startseite */
 function buStreifen() {
   const l = buZimmer().map(buLage), n = poListe().filter(x => x.neu).length;
-  return `<a class="ze-str" href="#/zentrale"><span class="ze-koepfe">${l.slice(0, 6).map(o => figurKlein(o.p, o.st)).join('')}</span><span class="ze-str-t"><b>Zentrale</b><small>${n ? mehrzahl(n, 'neue Antwort', 'neue Antworten') : buSumme(l)}</small></span>${pfeil()}</a>`;
+  return `<a class="ze-str" href="#/zentrale"><span class="ze-koepfe">${l.slice(0, 6).map(o => figurKlein(o.p, o.st)).join('')}</span><span class="ze-str-t"><b>${WELT}</b><small>${n ? mehrzahl(n, 'neue Antwort', 'neue Antworten') : buSumme(l)}</small></span>${pfeil()}</a>`;
 }
 
 /* ---------- Was gerade passiert, von GitHub ---------- */

@@ -1,6 +1,6 @@
 'use strict';
-/* hinoko · Liest Rechnungen als PDF: Vorschaubild der ersten Seite, Betrag, Datum und Absender.
-   Alles passiert auf dem Gerät. Die Bibliothek (pdf.js von Mozilla) wird erst geladen, wenn sie gebraucht wird. */
+/* hinoko · Liest Rechnungen als PDF oder Foto: Vorschaubild, Betrag, Datum und Absender.
+   Alles passiert auf dem Gerät. pdf.js (Mozilla) und Tesseract (Texterkennung) werden erst geladen, wenn sie gebraucht werden. */
 
 let _pdfjs;
 const pdfjs = () => _pdfjs ??= import(new URL('pdf/pdf.min.mjs', document.baseURI)).then(l => { l.GlobalWorkerOptions.workerSrc = new URL('pdf/pdf.worker.min.mjs', document.baseURI).href; return l; }).catch(e => { _pdfjs = null; throw e; });
@@ -17,8 +17,42 @@ async function pdfLesen(blob) {
       for (const e of t.items) { if (!e.str?.trim()) continue; const y = Math.round(e.transform[5] / 3); (reihen.get(y) || reihen.set(y, []).get(y)).push([e.transform[4], e.str]); }
       for (const [, r] of [...reihen].sort((a, b) => b[0] - a[0])) zeilen.push(r.sort((a, b) => a[0] - b[0]).map(e => e[1]).join(' ').replace(/\s+/g, ' ').trim());
     }
-    return { klein: await alsJpeg(c, .82), w: c.width, h: c.height, zeilen };
+    const klein = await alsJpeg(c, .82);
+    // Eingescannte PDFs haben keinen Text, dann hilft die Texterkennung
+    if (zeilen.join('').length < 25) try { zeilen.push(...await bildLesen(c)); } catch (e) { console.warn('Scan nicht lesbar', e?.message); }
+    return { klein, w: c.width, h: c.height, zeilen };
   } finally { doc.destroy(); }
+}
+
+/* ---------- Texterkennung für Fotos und Scans ---------- */
+
+let _ocr, _ocrUhr;
+const ocr = () => _ocr ??= import(new URL('ocr/tesseract.esm.min.js', document.baseURI)).then(m => {
+  const pfad = new URL('ocr/', document.baseURI).href;
+  return (m.default || m).createWorker('deu', 1, { workerPath: pfad + 'worker.min.js', corePath: pfad + 'tesseract-core-simd-lstm.wasm.js', langPath: pfad.replace(/\/$/, ''), gzip: true, workerBlobURL: false, cacheMethod: 'none', errorHandler: () => {} });
+}).catch(e => { _ocr = null; throw e; });
+/* Nimmt eine Datei oder eine Zeichenfläche und gibt die Textzeilen zurück */
+async function bildLesen(quelle) {
+  clearTimeout(_ocrUhr);
+  let b = quelle, w = quelle.width, h = quelle.height, url;
+  if (quelle instanceof Blob) { url = URL.createObjectURL(quelle); b = new Image(); b.src = url; await b.decode(); w = b.naturalWidth; h = b.naturalHeight; }
+  try {
+    const f = Math.min(2.5, 2200 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * f); c.height = Math.round(h * f);
+    const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height);
+    // Grau und kräftiger Kontrast: Die hellsten und dunkelsten Stellen geben den Bereich vor
+    const p = x.getImageData(0, 0, c.width, c.height), d = p.data, zahl = new Uint32Array(256);
+    for (let i = 0; i < d.length; i += 4) { const g = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8; d[i] = g; zahl[g]++; }
+    const n = d.length / 4; let lo = 0, hi = 255, s = 0;
+    while (lo < 200 && (s += zahl[lo]) < n * .01) lo++;
+    s = 0; while (hi > lo + 30 && (s += zahl[hi]) < n * .05) hi--;
+    for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(255, (d[i] - lo) * 255 / (hi - lo)));
+    x.putImageData(p, 0, 0);
+    const { data } = await (await ocr()).recognize(c, { rotateAuto: true });
+    return String(data.text || '').split('\n').map(z => z.replace(/(\d)\s*([,.])\s+(\d{2})(?!\d|[.,]\d)/g, '$1$2$3').replace(/(\d)\s+([,.]\d{2})(?!\d)/g, '$1$2').replace(/\s+/g, ' ').trim()).filter(z => /[\p{L}\d]{2}/u.test(z));
+  } finally {
+    if (url) URL.revokeObjectURL(url);
+    _ocrUhr = setTimeout(async () => { const w = _ocr; _ocr = null; try { (await w)?.terminate(); } catch { /* schon weg */ } }, 90000);   // Speicher wieder freigeben
+  }
 }
 
 const MONATE = { jan: 1, feb: 2, mär: 3, mar: 3, maer: 3, apr: 4, mai: 5, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, dez: 12, dec: 12 };
@@ -48,6 +82,6 @@ function erkenne(zeilen, datei = '') {
   aus.d = mit(/rechnungsdatum|invoice date|date of issue|ausstellungsdatum|belegdatum|bezahlt am|date paid/i)[0] || mit(/datum|date/i)[0] || zeilen.flatMap(alleDaten)[0] || '';
   const text = zeilen.join('\n'), bekannt = [...new Set(buchungen().filter(x => !x.shop).map(x => x.l).filter(Boolean)), 'Shopify', 'DHL', 'Deutsche Post', 'Flyeralarm', 'OpenAI', 'Anthropic', 'Canva', 'Higgsfield', 'PayPal', 'Google', 'Meta', 'Amazon', 'IKEA'];
   aus.l = bekannt.find(n => zeilen.slice(0, 14).some(z => z.toLowerCase().includes(n.toLowerCase()))) || bekannt.find(n => (text + ' ' + datei).toLowerCase().includes(n.toLowerCase()))
-    || (zeilen.slice(0, 14).find(z => /\b(gmbh|ag|ug|kg|e\.\s?k|ltd|limited|inc|llc|b\.v|gbr|ohg|s\.à r\.l)(?![a-zäöü])/i.test(z) && !EIGEN.test(z)) || zeilen.slice(0, 3).find(z => /[a-zäöü]{3}/i.test(z) && !/rechnung|invoice|beleg|quittung|receipt|seite|page|\d{4}/i.test(z) && !EIGEN.test(z)) || '').replace(/\s*[·|,•–-].*$/, '').slice(0, 40) || '';
+    || (zeilen.slice(0, 14).find(z => z.length > 6 && /\b(gmbh|ag|ug|kg|e\.\s?k|ltd|limited|inc|llc|b\.v|gbr|ohg|s\.à r\.l)(?![a-zäöü])/i.test(z) && !EIGEN.test(z)) || zeilen.slice(0, 3).find(z => z.length > 3 && /[a-zäöü]{3}/i.test(z) && !/rechnung|invoice|beleg|quittung|receipt|seite|page|\d{4}/i.test(z) && !EIGEN.test(z)) || '').replace(/\s*[·|,•–-].*$/, '').slice(0, 40) || '';
   return Object.fromEntries(Object.entries(aus).filter(([, w]) => w));
 }

@@ -179,6 +179,7 @@ async function dateiNeu(art, id, name, roh) {
   } else {
     const b = await bildAufbereiten(roh, art === 'beleg' ? 1800 : 2160);
     d = { p: neuerPfad(art, id, name.replace(/\.[^.]+$/, '') + '.jpg'), typ: 'bild', ...b, d: 0 };
+    if (art === 'beleg') try { extra.erk = erkenne(await bildLesen(b.blob), ''); } catch (e) { console.warn('Foto nicht lesbar', e?.message); }
   }
   if (art === 'beleg') extra.gr = roh.size;
   Object.assign(d, extra, { id, art, name: saubererName(d.typ === 'bild' ? name.replace(/\.[^.]+$/, '') + '.jpg' : name), s: d.blob.size, m: Math.floor(Date.now() / 1000) });
