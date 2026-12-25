@@ -38,6 +38,16 @@
 .we-f:not(.arbeit) .fi-arm,.fi-k:not(.arbeit) .fi-arm{opacity:0}.we-licht{animation:we-schwenk 7s ease-in-out infinite}.fi-k{flex:none;width:48px!important;height:48px!important;border-radius:13px;overflow:hidden}.r-w.pr-w.gut{color:var(--gut)}
 .ze-gross{display:block;width:100%;overflow:hidden;border-radius:28px;background:radial-gradient(90% 90% at 50% 100%,#2A1C12 0,#140D08 70%,#0C0704 100%)}.we-solo{display:block;width:100%!important;height:auto!important}.ze-sagt{margin:14px 4px 26px;font-size:16px;line-height:1.45;color:var(--leise);overflow-wrap:anywhere}
 @keyframes we-wipp{0%,100%{transform:none}50%{transform:translateY(-3px)}}@keyframes we-schwenk{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
+/* Licht an, und jede Figur hat beim Antippen ihren eigenen Move */
+.we-an{animation:we-an .9s both}.we-dot{animation:we-dot 2s ease-in-out infinite}.we-fleck{opacity:0;transition:opacity .35s}.we-p.an .we-fleck{opacity:.2}.we-p.an .we-f.pause{opacity:1}.we-p.an .we-f.schlaf{opacity:.72}.we-p text{transition:fill .25s}
+.we-f.stups.f-hinoko .fi{animation:none!important}.we-f.stups.f-hinoko .fi-funke{animation:we-funke .75s cubic-bezier(.3,.6,.4,1)}
+.we-f.stups.f-wavr .fi{animation:none!important}.we-f.stups.f-wavr .fi-balken{animation:we-drop .16s ease-in-out 6 alternate}
+.we-f.stups.f-buch .fi{animation:none!important}.we-f.stups.f-buch .fi-dreh{animation:we-scratch .8s ease-in-out}
+.we-f.stups.f-jalr .fi{animation:none!important}.we-f.stups.f-jalr .fi-neon{animation:we-neon .8s steps(1)}
+.we-f.stups.f-friends g:nth-child(1)>.fi-hopp{animation-delay:.1s!important}.we-f.stups.f-friends g:nth-child(2)>.fi-hopp{animation-delay:.2s!important}.we-f.stups.f-friends g:nth-child(3)>.fi-hopp{animation-delay:0s!important}
+@keyframes we-an{0%,18%,26%{opacity:0}20%,24%{opacity:.8}40%{opacity:.35}100%{opacity:1}}@keyframes we-dot{50%{opacity:.4}}@keyframes we-funke{0%,100%{transform:none}45%{transform:translateY(-24px) scale(1.12)}80%{transform:translateY(3px) scale(1.06,.92)}}
+@keyframes we-drop{from{transform:scaleY(.35)}to{transform:scaleY(1.45)}}@keyframes we-scratch{0%{transform:none}25%{transform:rotate(-130deg)}45%{transform:rotate(40deg)}65%{transform:rotate(-70deg)}100%{transform:rotate(360deg)}}
+@keyframes we-neon{0%,14%,28%,52%{opacity:.18}8%,20%,40%,60%,100%{opacity:1}}
 /* Rechnungen einlesen */
 .re-feld{display:grid;gap:16px;margin-bottom:12px;padding:20px;border-radius:26px;background:var(--karte);box-shadow:inset 0 0 0 1.5px var(--linie)}.re-feld b{display:block;font-size:18px;font-weight:600}.re-feld small{display:block;margin-top:3px;font-size:14.5px;line-height:1.4;color:var(--leise)}.re-feld .reihe{margin:0}.re-hand{margin:0 0 30px;text-align:center}
 .m-label{position:relative;display:flex;align-items:center;gap:14px;min-height:60px;padding:12px 18px;border-radius:18px;background:rgba(255,255,249,.07);cursor:pointer}.m-label>svg{color:var(--leise)}.m-label:hover,.m-label:focus-within{background:rgba(255,255,249,.14)}

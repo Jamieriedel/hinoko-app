@@ -42,7 +42,7 @@ const FIGUR = {
     bild: (st, wer) => bogen(-38, 42, 58, '#2B1840', wer(1), 1) + bogen(38, 42, 54, '#6C9BFF', wer(2), 2) + bogen(0, 50, 84, '#FF7A59', wer(0), 0) },
   /* Das Λ aus JΛLR. Die Augen sitzen dort, wo der Querstrich fehlt */
   jalr: { namen: ['Lambda'], wand: '#060607',
-    bild: st => li('M-27 -4L0 -70L27 -4', '#C8FF2E', 8.5, 'stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="8"') + augen(st, [[-8.500, -26], [8.500, -26]], { r: 8, p: 4.4, lid: '#C8FF2E' }) },
+    bild: st => `<g class="fi-neon">` + li('M-27 -4L0 -70L27 -4', '#C8FF2E', 22, 'stroke-linejoin="round" opacity=".07"') + li('M-27 -4L0 -70L27 -4', '#C8FF2E', 14, 'stroke-linejoin="round" opacity=".13"') + li('M-27 -4L0 -70L27 -4', '#C8FF2E', 8.5, 'stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="8"') + '</g>' + augen(st, [[-8.500, -26], [8.500, -26]], { r: 8, p: 4.4, lid: '#C8FF2E' }) },
   frei: { namen: ['Neu', 'Zwo', 'Drei'], wand: '#3A2E4A',
     bild: (st, wer, p) => { const f = ['#E3C7F2', '#BDE6EE', '#FFC9D3', '#E8EBB4'][[...String(p?.id)].reduce((n, c) => n + c.charCodeAt(0), 0) % 4]; return beine(14, -16, f) + re(-32, -78, 64, 64, 17, f) + augen(st, [[-12, -56], [12, -56]], { r: 9, p: 5, lid: '#1B120B' }) + `<text x="0" y="-24" text-anchor="middle" fill="#1B120B" stroke="none" font-size="19" font-weight="700">${esc(String(p?.t || '?').slice(0, 1).toUpperCase())}</text>`; } },
 };
