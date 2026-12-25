@@ -13,7 +13,7 @@ const buZimmer = () => { const l = projekte().filter(p => prArt(p) === 'aktiv');
 const buVor = z => { const m = Math.max(0, Math.round((Date.now() - z) / 6e4)); return m < 1 ? 'gerade eben' : m < 60 ? `vor ${m} Min.` : m < 1440 ? `vor ${Math.round(m / 60)} Std.` : relTag(iso(new Date(z))); };
 function buLage(p) {
   const d = BU.daten?.[p.repo], c = prLetzte(p), jetzt = Date.now();
-  if (!p.repo) return { p, st: poWartet(p.id) ? 'post' : 'schlaf', wer: [], text: 'Wartet auf sein Repository', z: 0 };
+  if (!p.repo) { const n = vhAufgaben(p.id).find(x => !x.f); return { p, st: poWartet(p.id) ? 'post' : 'pause', wer: [], text: n ? `Als Nächstes: ${n.t}` : p.w || 'Noch nichts geplant.', z: 0 }; }
   let l = d?.l || [];
   if (!l.length && c?.z) l = [{ ast: 'main', z: c.z, t: c.t }];
   if (!l.length) return { p, st: d?.zu || PR.stand?.[p.repo]?.zu ? 'zu' : 'schlaf', wer: [], text: d?.zu || PR.stand?.[p.repo]?.zu ? 'Tür zu: privates Repository' : c ? c.t : navigator.onLine ? 'Schaut nach …' : 'Offline', z: c ? +tag(c.d) : 0 };
@@ -24,43 +24,19 @@ function buLage(p) {
 }
 const buAst = a => gross(a.replace(/^claude\//, '').replace(/-[a-z0-9]{5,6}$/, '').replace(/[-_/]+/g, ' '));
 const buWort = { arbeit: 'arbeitet', post: 'hat Post', pause: 'macht Pause', schlaf: 'schläft', zu: 'Tür zu' };
-function buSumme(l) {
-  const n = l.reduce((a, x) => a + x.wer.length, 0), pa = l.filter(x => x.st === 'pause').length;
-  return n ? `${mehrzahl(n, 'Agent arbeitet', 'Agenten arbeiten')} gerade` : pa ? 'Gerade ist Kaffeepause' : 'Gerade schlafen alle';
-}
-
 /* ---------- Seiten ---------- */
 
-SEITEN.zentrale = {
-  eng: true, titel: WELT, unter: () => buSumme(buZimmer().map(buLage)),
-  render() {
-    const l = buZimmer().map(buLage), post = poListe().filter(x => x.neu || !x.antworten.length).slice(0, 4);
-    return `${weSzene(l)}
-      ${block('Post', post.map(x => `<li><a class="r" href="#/projekt/${esc(x.p)}">${figurKlein(buP(x.p), 'pause')}<span class="r-t"><b>${esc(x.neu ? `Antwort: ${buP(x.p).t}` : buP(x.p).t)}</b><small class="pr-u">${esc(x.neu ? poText(x.antworten.at(-1).t) : x.t)}</small></span><span class="r-w pr-w">${gross(buVor(x.neu ? x.antworten.at(-1).z : x.z))}</span>${pfeil()}</a></li>`).join(''))}
-      ${block('Projekte', [...l].sort((a, b) => b.wer.length - a.wer.length || b.z - a.z).map(o => `<li><a class="r" href="#/projekt/${esc(o.p.id)}">${figurKlein(o.p, o.st)}<span class="r-t"><b>${esc(o.p.t)}${o.wer.length > 1 ? ` <i class="ze-n">${o.wer.length} Agenten</i>` : ''}</b><small class="pr-u">${esc(o.text)}</small></span>${o.z ? `<span class="r-w pr-w ${o.wer.length ? 'gut' : ''}">${gross(buVor(o.z))}</span>` : ''}${pfeil()}</a></li>`).join(''))}
-      <details class="klapp"><summary>Woher weiß die App, wer arbeitet?</summary><p>Von GitHub. Arbeitet ein Claude-Chat an einem Projekt, lädt er seinen Stand in einen eigenen Zweig hoch. Jeder Zweig mit einem Stand aus der letzten Stunde ist ein Agent im Licht. Danach tritt er zurück, nach zwölf Stunden schläft er.</p><p>Wer noch nichts hochgeladen hat, ist hier nicht zu sehen. Und wer gerade fertig ist, steht noch bis zu einer Stunde im Licht.</p></details>`;
-  },
-  nach: () => { weStart(); prHolen(); buHolen(); poHolen(); },
-};
-const buP = id => prVon(id) || HINOKO;
 /* Was die Figur auf der Projektseite sagt */
 function buSagt(o) {
   if (o.st === 'post') return 'Dein Auftrag ist da.';
   if (o.st === 'arbeit') return `Bin dran: ${o.text}`;
   if (o.st === 'zu') return 'Mein Repository ist privat. Gib dem Schlüssel der App Zugriff, dann siehst du, was ich mache.';
-  if (!o.p.repo) return 'Ich hab noch kein Repository. Trag es unter „Bearbeiten“ ein.';
   return o.z ? `Zuletzt ${relTag(iso(new Date(o.z)))}: ${o.text}` : o.text;
 }
 function buKopf(p) {
   const o = buLage(p);
   return `<button class="ze-gross" data-akt="stups" aria-label="${esc(p.t)} antippen">${weSolo(o)}</button><p class="ze-sagt">${esc(buSagt(o))}</p>`;
 }
-/* Streifen auf der Startseite */
-function buStreifen() {
-  const l = buZimmer().map(buLage), n = poListe().filter(x => x.neu).length;
-  return `<a class="ze-str" href="#/zentrale"><span class="ze-koepfe">${l.slice(0, 6).map(o => figurKlein(o.p, o.st)).join('')}</span><span class="ze-str-t"><b>${WELT}</b><small>${n ? mehrzahl(n, 'neue Antwort', 'neue Antworten') : buSumme(l)}</small></span>${pfeil()}</a>`;
-}
-
 /* ---------- Was gerade passiert, von GitHub ---------- */
 
 /* Mit dem Schlüssel aus dem Abgleich erlaubt GitHub mehr Anfragen. Kennt er ein Repository nicht, geht es ohne. */
@@ -83,19 +59,20 @@ async function buRepo(repo, alt) {
   }
   return { l };
 }
+const buStand = () => buZimmer().map(p => { const o = buLage(p); return o.st + o.wer.length; }).join();   // ändert sich auch, wenn nur Zeit vergeht
 async function buHolen() {
-  clearTimeout(BU.uhr); BU.uhr = setTimeout(() => { if (['zentrale', 'projekt', 'uebersicht'].includes(S.seite) && !document.hidden) buHolen(); }, 180000);
+  clearTimeout(BU.uhr); BU.uhr = setTimeout(() => { if (['projekt', 'uebersicht'].includes(S.seite) && !document.hidden) buHolen(); }, 180000);
   if (BU.laeuft) return;
   BU.laeuft = true;
   const vorher = JSON.stringify(BU.daten);
   try {
     BU.daten ??= await kvLies('buero') || {};
-    const jetzt = Date.now(), frist = AB.cfg && S.seite === 'zentrale' ? 15e4 : 6e5, dran = [...new Set(buZimmer().map(p => p.repo).filter(Boolean))].filter(r => !(jetzt - (BU.daten[r]?.zeit || 0) < frist));
+    const jetzt = Date.now(), frist = AB.cfg && S.seite === 'uebersicht' ? 15e4 : 6e5, dran = [...new Set(buZimmer().map(p => p.repo).filter(Boolean))].filter(r => !(jetzt - (BU.daten[r]?.zeit || 0) < frist));
     if (dran.length && navigator.onLine) {
       await Promise.all(dran.map(async r => { try { BU.daten[r] = { ...await buRepo(r, BU.daten[r]), zeit: jetzt }; } catch { BU.daten[r] = { ...BU.daten[r], zeit: jetzt - frist + 12e4 }; } }));
       await kvSchreib('buero', BU.daten);
     }
   } catch (e) { console.warn('Büro', e?.message); } finally { BU.laeuft = false; }
-  if (['zentrale', 'projekt', 'uebersicht'].includes(S.seite) && !beschaeftigt() && (JSON.stringify(BU.daten) !== vorher || S.seite === 'zentrale' && BU.alt !== buSumme(buZimmer().map(buLage)))) { BU.alt = buSumme(buZimmer().map(buLage)); bleib(); }
+  if (['projekt', 'uebersicht'].includes(S.seite) && !beschaeftigt() && (JSON.stringify(BU.daten) !== vorher || S.seite === 'uebersicht' && BU.alt !== buStand())) { BU.alt = buStand(); bleib(); }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && ['zentrale', 'projekt', 'uebersicht'].includes(S.seite)) buHolen(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ['projekt', 'uebersicht'].includes(S.seite)) buHolen(); });

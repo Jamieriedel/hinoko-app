@@ -18,18 +18,13 @@ function prZeile(p) {
   const u = n ? `Als Nächstes: ${n.t}` : l ? l.t : p.w || 'Noch keine Aufgaben';
   return `<li><a class="r" href="#/projekt/${esc(p.id)}"><span class="r-t"><b>${esc(p.t)}</b><small class="pr-u">${esc(u)}</small></span>${l ? `<span class="r-w pr-w">${gross(relTag(l.d))}</span>` : ''}${pfeil()}</a></li>`;
 }
-/* Block auf der Startseite */
-function prBlock() {
-  const l = prListe('aktiv');
-  return block('Projekte', l.map(prZeile).join('') || wegZeile({ akt: 'prNeu', t: 'Projekt anlegen', u: 'Woran arbeitest du gerade?' }), '<a class="sh-link" href="#/projekte">Alle</a>');
-}
-
 SEITEN.projekte = {
   eng: true, titel: 'Projekte',
   unter: () => `${mehrzahl(prListe('aktiv').length, 'aktives Projekt', 'aktive Projekte')}`,
   render() {
     const a = prListe('aktiv'), klapp = (s, t) => { const l = prListe(s); return l.length ? `<details class="klapp"><summary>${t} (${l.length})</summary><ul class="rl">${l.map(prZeile).join('')}</ul></details>` : ''; };
-    return `${block('Aktiv', a.map(prZeile).join('') || '<li class="r-leer">Gerade ist nichts aktiv.</li>', '<button class="sh-link" data-akt="prNeu">Neu</button>')}${klapp('pause', 'Pausiert')}${klapp('fertig', 'Fertig')}`;
+    return `${block('Aktiv', a.map(prZeile).join('') || '<li class="r-leer">Gerade ist nichts aktiv.</li>', '<button class="sh-link" data-akt="prNeu">Neu</button>')}${klapp('pause', 'Pausiert')}${klapp('fertig', 'Fertig')}
+      <details class="klapp"><summary>Woher weiß die App, wer arbeitet?</summary><p>Von GitHub. Arbeitet ein Claude-Chat an einem Projekt, lädt er seinen Stand in einen eigenen Zweig hoch. Jeder Zweig mit einem Stand aus der letzten Stunde ist ein Agent, und das Projekt steht im Licht. Nach zwölf Stunden ohne neuen Stand schläft es.</p><p>Wer noch nichts hochgeladen hat, zählt nicht mit. Und wer gerade fertig ist, zählt noch bis zu einer Stunde.</p></details>`;
   },
   nach: () => { prHolen(); },
 };
@@ -40,8 +35,8 @@ SEITEN.projekt = {
     const p = prVon(S.param), s = prArt(p), l = vhAufgaben(p.id), offen = l.filter(x => !x.f), f = l.filter(x => x.f), st = PR.stand?.[p.repo], url = prLink(p.url);
     const aend = !p.repo ? '' : st?.l?.length ? st.l.slice(0, 5).map(x => `<li class="r"><span class="r-t pr-v"><b>${esc(x.t)}</b></span><span class="r-w pr-w">${gross(relTag(x.d))}</span></li>`).join('')
       : `<li class="r-leer">${st?.zu ? `${esc(p.repo.split('/')[1])} ist privat. Gib dem Schlüssel der App auf GitHub auch Zugriff auf dieses Repository, dann stehen die Änderungen hier.` : !st && navigator.onLine ? 'Wird geladen …' : 'Gerade nicht erreichbar.'}</li>`;
-    return `${buKopf(p)}${poFaden(p)}
-      ${p.w ? `<p class="lead">${esc(p.w)}</p>` : ''}
+    return `${buKopf(p)}${p.repo ? poFaden(p) : ''}
+      ${p.w && buSagt(buLage(p)) !== p.w ? `<p class="lead">${esc(p.w)}</p>` : ''}
       ${url || p.repo ? `<div class="reihe pr-l">${url ? `<a class="knopf" href="${esc(url)}" target="_blank" rel="noopener">Öffnen</a>` : ''}${p.repo ? `<a class="knopf leise" href="https://github.com/${esc(p.repo)}" target="_blank" rel="noopener">GitHub</a>` : ''}</div>` : ''}
       ${block('Aufgaben', offen.map(x => aufZeile(x, true)).join('') || `<li class="r-leer">${l.length ? 'Alles erledigt.' : 'Was ist der nächste Schritt?'}</li>`)}
       ${schnellFeld(p.id)}
@@ -96,5 +91,5 @@ async function prHolen() {
       await kvSchreib('projektstand', PR.stand);
     }
   } catch (e) { console.warn('Projektstand', e?.message); } finally { PR.laeuft = false; }
-  if (JSON.stringify(PR.stand) !== vorher && ['uebersicht', 'projekte', 'projekt', 'zentrale'].includes(S.seite) && !beschaeftigt()) bleib();
+  if (JSON.stringify(PR.stand) !== vorher && ['uebersicht', 'projekte', 'projekt'].includes(S.seite) && !beschaeftigt()) bleib();
 }

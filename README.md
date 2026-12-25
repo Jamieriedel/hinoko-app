@@ -9,7 +9,7 @@ Vier Hauptseiten: Heute, Planung, Finanzen, Strategie. Alles andere liegt eine E
 - `js/aufgaben.js`: Heute, Planung, Aufgaben. `js/strategie.js`: Ziel, Vorhaben, Monatscheck, Geschäftsmodell. Startwerte kommen aus `strategie.json` im privaten Repository.
 - `ocr/`: Texterkennung für fotografierte Rechnungen (Tesseract, Apache-2.0), wird erst beim ersten Foto geladen und läuft auf dem Gerät.
 - `js/projekte.js`: Projekte neben hinoko, mit Aufgaben und den letzten Änderungen von GitHub. Startwerte unter `projekte` in `strategie.json`.
-- `js/welt.js`: Studio, ein dunkler Raum mit allen Projekten, Licht hat, wer arbeitet. `js/zentrale.js`: was gerade passiert. Wer arbeitet, liest die App aus den Aktivitäten auf GitHub. `js/figuren.js`: die Logos als Figuren. `js/post.js`: Aufträge an Claude als Issues im privaten Repository, Antworten als Kommentare.
+- `js/welt.js`: die Projektreihe auf der Startseite, Licht hat, wer arbeitet. `js/zentrale.js`: was gerade passiert. Wer arbeitet, liest die App aus den Aktivitäten auf GitHub. `js/figuren.js`: die Logos als Figuren. `js/post.js`: Aufträge an Claude als Issues im privaten Repository, Antworten als Kommentare.
 - `js/seiten.js`: Rahmen, Beiträge, Kalender, Profil. `js/editor.js`: ein Beitrag und das Posten. `js/mehr.js`: Instagram-Zahlen, Tabelle, Diagramme.
 - `js/zahlen.js`, `js/finanzen.js`: Shop, Finanzübersicht, Ziele. `js/buchung.js`: Buchungen und Rechnungen. `js/plan.js`: Finanzplan. `js/euer.js`: EÜR als PDF und Mappe.
 - `js/pdflesen.js` liest Betrag, Datum und Absender aus PDF-Rechnungen, auf dem Gerät, mit pdf.js von Mozilla (`pdf/`, Apache-2.0).

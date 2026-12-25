@@ -208,7 +208,7 @@ const chipWahl = (name, werte, an) => `<div class="chipwahl" role="radiogroup">$
 /* ---------- Seitenwechsel ---------- */
 
 const navDa = k => k === 'zahlen' ? !!S.shop : k === 'ziele' ? !!(S.shop && S.finanzen.weg.length) : true;
-const ALT = { konten: 'auswertung', import: 'einstellungen' };   // frühere Adressen
+const ALT = { zentrale: 'uebersicht', konten: 'auswertung', import: 'einstellungen' };   // frühere Adressen
 function route() {
   let [, seite, param] = location.hash.split('/');
   if (seite === 'beitrag' && S.videos.some(v => v.id === param)) { if (S.offen !== param) oeffne(param, true); return; }

@@ -25,7 +25,7 @@ const ICON = {
 const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 /* Vier Hauptseiten. Alles andere liegt eine Ebene darunter und führt mit „Zurück“ dorthin. */
 const NAV = [['uebersicht', 'Heute'], ['planung', 'Planung'], ['finanzen', 'Finanzen'], ['strategie', 'Strategie']];
-const ELTERN = { beitraege: 'planung', kalender: 'planung', raster: 'planung', buchungen: 'finanzen', plan: 'finanzen', euer: 'finanzen', verlauf: 'finanzen', ziele: 'strategie', zahlen: 'strategie', auswertung: 'strategie', check: 'strategie', grundlagen: 'strategie', vorhaben: 'strategie', zentrale: 'uebersicht', projekte: 'uebersicht', projekt: 'zentrale', einstellungen: 'uebersicht' };
+const ELTERN = { beitraege: 'planung', kalender: 'planung', raster: 'planung', buchungen: 'finanzen', plan: 'finanzen', euer: 'finanzen', verlauf: 'finanzen', ziele: 'strategie', zahlen: 'strategie', auswertung: 'strategie', check: 'strategie', grundlagen: 'strategie', vorhaben: 'strategie', projekte: 'uebersicht', projekt: 'uebersicht', einstellungen: 'uebersicht' };
 const haupt = k => ELTERN[k] ? haupt(ELTERN[k]) : k;
 const ueberfaellig = () => S.videos.filter(v => stand(v) === 'faellig').length + offeneAufgaben().filter(x => x.d && x.d < heute()).length;
 

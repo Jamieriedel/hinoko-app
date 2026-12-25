@@ -25,10 +25,10 @@ async function poHolen(jetzt) {
       PO.zeit = Date.now(); PO.fehler = ''; await poMerken();
     }
   } catch (e) { PO.fehler = e.code === 0 ? '' : [403, 404, 410].includes(e.code) ? 'Der Schlüssel darf noch keine Nachrichten lesen. Es fehlt das Recht „Issues“.' : e.message; } finally { PO.laeuft = false; }
-  if (JSON.stringify([PO.l, PO.fehler]) !== vorher && ['zentrale', 'projekt', 'uebersicht'].includes(S.seite) && !beschaeftigt()) bleib();
+  if (JSON.stringify([PO.l, PO.fehler]) !== vorher && ['projekt', 'uebersicht'].includes(S.seite) && !beschaeftigt()) bleib();
 }
 const poMerken = () => kvSchreib('post', { l: PO.l, gelesen: PO.gelesen || {} });
-setInterval(() => { if (!document.hidden && ['zentrale', 'projekt'].includes(S.seite)) poHolen(); }, 60000);
+setInterval(() => { if (!document.hidden && ['uebersicht', 'projekt'].includes(S.seite)) poHolen(); }, 60000);
 function poGelesen(id) { const z = Math.max(0, ...PO.l.filter(x => x.p === id).flatMap(x => x.antworten.map(a => a.z))); if (z > (PO.gelesen?.[id] || 0)) { (PO.gelesen ??= {})[id] = z; poMerken(); } }
 
 /* Gespräch auf der Projektseite, das Neueste steht unten */
