@@ -1,5 +1,5 @@
 /* Hält die App offline bereit. VERSION und DATEIEN setzt werkzeug/version.py. */
-const VERSION = '009b64af38';
+const VERSION = '0a7aa368d4';
 const DATEIEN = ["./", "fonts/playfair.woff2", "fonts/urbanist.woff2", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maske.png", "icon.png", "js/abgleich.js", "js/aufgaben.js", "js/buchung.js", "js/editor.js", "js/euer.js", "js/figuren.js", "js/finanzen.js", "js/kern.js", "js/mehr.js", "js/mobil.js", "js/pdflesen.js", "js/plan.js", "js/post.js", "js/projekte.js", "js/seiten.js", "js/speicher.js", "js/start.js", "js/strategie.js", "js/welt.js", "js/zahlen.js", "js/zentrale.js", "manifest.webmanifest", "marke.json", "stil.css", "zahlen.css", "zentrale.css"];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open('hinoko-' + VERSION);

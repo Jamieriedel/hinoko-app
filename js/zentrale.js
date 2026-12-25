@@ -34,12 +34,11 @@ function buSumme(l) {
 SEITEN.zentrale = {
   eng: true, titel: WELT, unter: () => buSumme(buZimmer().map(buLage)),
   render() {
-    const l = buZimmer().map(buLage), post = poListe().filter(x => x.neu || !x.antworten.length).slice(0, 4), an = l.filter(o => o.wer.length), rest = l.filter(o => !o.wer.length).sort((a, b) => b.z - a.z);
+    const l = buZimmer().map(buLage), post = poListe().filter(x => x.neu || !x.antworten.length).slice(0, 4);
     return `${weSzene(l)}
-      ${block('Post', post.map(x => `<li><a class="r" href="#/projekt/${esc(x.p)}">${figurKlein(buP(x.p), x.neu ? 'pause' : 'post')}<span class="r-t"><b>${esc(x.neu ? `Antwort: ${buP(x.p).t}` : buP(x.p).t)}</b><small class="pr-u">${esc(x.neu ? poText(x.antworten.at(-1).t) : x.t)}</small></span><span class="r-w pr-w">${gross(buVor(x.neu ? x.antworten.at(-1).z : x.z))}</span>${pfeil()}</a></li>`).join(''))}
-      ${block('Gerade dran', an.flatMap(o => o.wer.map((w, i) => `<li><a class="r" href="#/projekt/${esc(o.p.id)}">${figurKlein(o.p, 'arbeit', i)}<span class="r-t"><b>${esc(FIGUR[figurArt(o.p)].namen[i] || o.p.t)} · ${esc(o.p.t)}</b><small class="pr-u">${esc(w.t || buAst(w.ast))}</small></span><span class="r-w pr-w gut">${gross(buVor(w.z))}</span>${pfeil()}</a></li>`)).join(''))}
-      ${block(an.length ? 'Die anderen' : 'Zuletzt', rest.map(o => `<li><a class="r" href="#/projekt/${esc(o.p.id)}">${figurKlein(o.p, o.st)}<span class="r-t"><b>${esc(o.p.t)}</b><small class="pr-u">${esc(o.text)}</small></span>${o.z ? `<span class="r-w pr-w">${gross(buVor(o.z))}</span>` : ''}${pfeil()}</a></li>`).join(''))}
-      <details class="klapp"><summary>Woher weiß die App, wer arbeitet?</summary><p>Von GitHub. Arbeitet ein Claude-Chat an einem Projekt, lädt er seinen Stand in einen eigenen Zweig hoch. Jeder Zweig mit einem Stand aus der letzten Stunde ist ein Agent vor seinem Haus. Was er macht, steht in seiner letzten Notiz.</p><p>Danach geht er ans Feuer, nach zwölf Stunden schläft er. Wer noch nichts hochgeladen hat, ist hier nicht zu sehen. Und wer gerade fertig ist, steht noch bis zu einer Stunde da.</p></details>`;
+      ${block('Post', post.map(x => `<li><a class="r" href="#/projekt/${esc(x.p)}">${figurKlein(buP(x.p), 'pause')}<span class="r-t"><b>${esc(x.neu ? `Antwort: ${buP(x.p).t}` : buP(x.p).t)}</b><small class="pr-u">${esc(x.neu ? poText(x.antworten.at(-1).t) : x.t)}</small></span><span class="r-w pr-w">${gross(buVor(x.neu ? x.antworten.at(-1).z : x.z))}</span>${pfeil()}</a></li>`).join(''))}
+      ${block('Projekte', [...l].sort((a, b) => b.wer.length - a.wer.length || b.z - a.z).map(o => `<li><a class="r" href="#/projekt/${esc(o.p.id)}">${figurKlein(o.p, o.st)}<span class="r-t"><b>${esc(o.p.t)}${o.wer.length > 1 ? ` <i class="ze-n">${o.wer.length} Agenten</i>` : ''}</b><small class="pr-u">${esc(o.text)}</small></span>${o.z ? `<span class="r-w pr-w ${o.wer.length ? 'gut' : ''}">${gross(buVor(o.z))}</span>` : ''}${pfeil()}</a></li>`).join(''))}
+      <details class="klapp"><summary>Woher weiß die App, wer arbeitet?</summary><p>Von GitHub. Arbeitet ein Claude-Chat an einem Projekt, lädt er seinen Stand in einen eigenen Zweig hoch. Jeder Zweig mit einem Stand aus der letzten Stunde ist ein Agent im Licht. Danach tritt er zurück, nach zwölf Stunden schläft er.</p><p>Wer noch nichts hochgeladen hat, ist hier nicht zu sehen. Und wer gerade fertig ist, steht noch bis zu einer Stunde im Licht.</p></details>`;
   },
   nach: () => { weStart(); prHolen(); buHolen(); poHolen(); },
 };
@@ -54,7 +53,7 @@ function buSagt(o) {
 }
 function buKopf(p) {
   const o = buLage(p);
-  return `<button class="ze-gross" data-akt="stups" aria-label="${esc(p.t)} antippen">${buehne(p, o.st, Math.max(1, o.wer.length), true)}</button><p class="ze-blase">${esc(buSagt(o))}</p>`;
+  return `<button class="ze-gross" data-akt="stups" aria-label="${esc(p.t)} antippen">${weSolo(o)}</button><p class="ze-sagt">${esc(buSagt(o))}</p>`;
 }
 /* Streifen auf der Startseite */
 function buStreifen() {
