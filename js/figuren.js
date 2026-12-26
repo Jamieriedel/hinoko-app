@@ -40,13 +40,17 @@ const FIGUR = {
   /* Mo, Pi und Blu gibt es schon, sie bleiben, wie sie sind */
   friends: { namen: ['Mo', 'Pi', 'Blu'], immer: 3, wand: '#FFC933',
     bild: (st, wer) => bogen(-38, 42, 58, '#2B1840', wer(1), 1) + bogen(38, 42, 54, '#6C9BFF', wer(2), 2) + bogen(0, 50, 84, '#FF7A59', wer(0), 0) },
+  /* Die zwei aus dem Symbol der Couple App, über ihnen das Herz */
+  paar: { namen: ['Herz'], wand: '#F6BFC6',
+    bild: st => [[-21, 38, 58, '#FF8D8D', -1], [21, 35, 50, '#C98BBD', 1]].map(([x, w, h, f, r]) => { const k = w / 38, y = -h + w / 2; return `<g class="fi-lehn ${r < 0 ? 'li' : 're'}">${fl(`M${x - w / 2} 0V${y}a${w / 2} ${w / 2} 0 01${w} 0V0z`, f)}${kr(x - 12.500 * k, y + 8.500, 3.4, '#FF6F8E', 'opacity=".75"') + kr(x + 12.500 * k, y + 8.500, 3.4, '#FF6F8E', 'opacity=".75"')}${augen(st, [[x - 7 * k, y + 1], [x + 7 * k, y + 1]], { r: 5.4, p: 3.2, lid: '#2A1420' })}${li(`M${x - 2.6} ${y + 10}q2.600 2.400 5.200 0`, '#2A1420', 1.6)}</g>`; }).join('')
+      + `<g class="fi-herz">${fl('M0 -58C-14 -69-23 -77-23 -87C-23 -100-6 -102 0 -90C6 -102 23 -100 23 -87C23 -77 14 -69 0 -58z', '#D9376E')}<ellipse cx="-11" cy="-90" rx="4.500" ry="3" fill="#fff" opacity=".6" stroke="none"/></g>` },
   /* Das Λ aus JΛLR. Die Augen sitzen dort, wo der Querstrich fehlt */
   jalr: { namen: ['Lambda'], wand: '#060607',
     bild: st => `<g class="fi-neon">` + li('M-27 -4L0 -70L27 -4', '#C8FF2E', 22, 'stroke-linejoin="round" opacity=".07"') + li('M-27 -4L0 -70L27 -4', '#C8FF2E', 14, 'stroke-linejoin="round" opacity=".13"') + li('M-27 -4L0 -70L27 -4', '#C8FF2E', 8.5, 'stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="8"') + '</g>' + augen(st, [[-8.500, -26], [8.500, -26]], { r: 8, p: 4.4, lid: '#C8FF2E' }) },
   frei: { namen: ['Neu', 'Zwo', 'Drei'], wand: '#3A2E4A',
     bild: (st, wer, p) => { const f = ['#E3C7F2', '#BDE6EE', '#FFC9D3', '#E8EBB4'][[...String(p?.id)].reduce((n, c) => n + c.charCodeAt(0), 0) % 4]; return beine(14, -16, f) + re(-32, -78, 64, 64, 17, f) + augen(st, [[-12, -56], [12, -56]], { r: 9, p: 5, lid: '#1B120B' }) + `<text x="0" y="-24" text-anchor="middle" fill="#1B120B" stroke="none" font-size="19" font-weight="700">${esc(String(p?.t || '?').slice(0, 1).toUpperCase())}</text>`; } },
 };
-const FIGUR_TEST = [['hinoko', /hinoko/i], ['jalr', /^j[aΛλ]lr/iu], ['friends', /friends|lange-leitung/i], ['wavr', /wavr|jailr/i], ['buch', /g(ä|ae)stebuch/i], ['dart', /\bdarts?\b/i], ['foto', /jamieriedel|foto|lens/i]];
+const FIGUR_TEST = [['hinoko', /hinoko/i], ['jalr', /^j[aΛλ]lr/iu], ['paar', /couple|pärchen/i], ['friends', /friends|lange-leitung/i], ['wavr', /wavr|jailr/i], ['buch', /g(ä|ae)stebuch/i], ['dart', /\bdarts?\b/i], ['foto', /jamieriedel|foto|lens/i]];
 const figurArt = p => (FIGUR_TEST.find(([, t]) => t.test(p.t)) || FIGUR_TEST.find(([, t]) => p.repo && t.test(p.repo.split('/')[1])) || ['frei'])[0];
 
 const wavrVerlauf = '<defs><linearGradient id="fi-wavr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0443A"/><stop offset="1" stop-color="#FFB224"/></linearGradient></defs>';

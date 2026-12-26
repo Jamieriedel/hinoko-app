@@ -14,9 +14,10 @@ const buVor = z => { const m = Math.max(0, Math.round((Date.now() - z) / 6e4)); 
 function buLage(p) {
   const d = BU.daten?.[p.repo], c = prLetzte(p), jetzt = Date.now();
   if (!p.repo) { const n = vhAufgaben(p.id).find(x => !x.f); return { p, st: poWartet(p.id) ? 'post' : 'pause', wer: [], text: n ? `Als Nächstes: ${n.t}` : p.w || 'Noch nichts geplant.', z: 0 }; }
-  let l = d?.l || [];
+  const nachbarn = prNachbarn(p), in_ = (x, q) => x.o.some(f => f === q.pfad || f.startsWith(q.pfad + '/'));
+  let l = (d?.l || []).filter(x => p.pfad ? x.o && in_(x, p) : !nachbarn.length || x.o && !nachbarn.some(q => in_(x, q)));
   if (!l.length && c?.z) l = [{ ast: 'main', z: c.z, t: c.t }];
-  if (!l.length) return { p, st: d?.zu || PR.stand?.[p.repo]?.zu ? 'zu' : 'schlaf', wer: [], text: d?.zu || PR.stand?.[p.repo]?.zu ? 'Tür zu: privates Repository' : c ? c.t : navigator.onLine ? 'Schaut nach …' : 'Offline', z: c ? +tag(c.d) : 0 };
+  if (!l.length) return { p, st: d?.zu || prStand(p)?.zu ? 'zu' : 'schlaf', wer: [], text: d?.zu || prStand(p)?.zu ? 'Tür zu: privates Repository' : c ? c.t : navigator.onLine ? 'Schaut nach …' : 'Offline', z: c ? +tag(c.d) : 0 };
   let wer = l.filter(x => jetzt - x.z < STUNDE);
   if (wer.length > 1) wer = wer.filter(x => !['main', 'master'].includes(x.ast));   // der Hauptzweig ist nur das Ergebnis der anderen
   wer = wer.slice(0, 3);
@@ -52,10 +53,10 @@ async function buRepo(repo, alt) {
   if (!r.ok) throw new Error('GitHub ' + r.status);
   const nach = new Map();
   for (const x of await r.json()) { const ast = String(x.ref || '').replace('refs/heads/', ''); if (x.activity_type !== 'branch_deletion' && ast && !nach.has(ast)) nach.set(ast, { ast, z: Date.parse(x.timestamp), sha: x.after }); }
-  const l = [...nach.values()].sort((a, b) => b.z - a.z).slice(0, 6), kennt = new Map((alt?.l || []).filter(x => x.t).map(x => [x.sha, x.t]));
+  const l = [...nach.values()].sort((a, b) => b.z - a.z).slice(0, 6), kennt = new Map((alt?.l || []).filter(x => x.t && x.o).map(x => [x.sha, x]));
   for (const [i, x] of l.entries()) {   // Text nur für das Neueste und für alle, die gerade arbeiten
-    if (kennt.has(x.sha)) x.t = kennt.get(x.sha);
-    else if (!i || Date.now() - x.z < STUNDE) try { const c = await buApi(`${repo}/commits/${encodeURIComponent(x.sha)}`); if (c.ok) x.t = (await c.json()).commit.message.replace(/^Merge pull request.*\n+/, '').split('\n')[0].slice(0, 160); } catch { /* dann zeigt die App den Namen des Zweigs */ }
+    if (kennt.has(x.sha)) ({ t: x.t, o: x.o } = kennt.get(x.sha));
+    else if (!i || Date.now() - x.z < STUNDE) try { const c = await buApi(`${repo}/commits/${encodeURIComponent(x.sha)}`); if (c.ok) { const j = await c.json(); x.o = [...new Set((j.files || []).map(f => f.filename.split('/').slice(0, 2).join('/')))].slice(0, 40); x.t = j.commit.message.replace(/^Merge pull request.*\n+/, '').split('\n')[0].slice(0, 160); } } catch { /* dann zeigt die App den Namen des Zweigs */ }
   }
   return { l };
 }

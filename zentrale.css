@@ -45,6 +45,9 @@
 .we-f.stups.f-buch .fi{animation:none!important}.we-f.stups.f-buch .fi-dreh{animation:we-scratch .8s ease-in-out}
 .we-f.stups.f-jalr .fi{animation:none!important}.we-f.stups.f-jalr .fi-neon{animation:we-neon .8s steps(1)}
 .we-f.stups.f-friends g:nth-child(1)>.fi-hopp{animation-delay:.1s!important}.we-f.stups.f-friends g:nth-child(2)>.fi-hopp{animation-delay:.2s!important}.we-f.stups.f-friends g:nth-child(3)>.fi-hopp{animation-delay:0s!important}
+.fi-herz{transform-box:fill-box;transform-origin:center;animation:fi-schweben 2.6s ease-in-out infinite}.arbeit .fi-herz{animation:we-herz 1.1s ease-in-out infinite}.schlaf .fi-herz{animation:none;opacity:.6}
+.we-f.stups.f-paar .fi{animation:none!important}.we-f.stups.f-paar .fi-herz{animation:we-herz .42s ease-in-out 2}.we-f.stups.f-paar .fi-lehn.li{animation:we-lehnl .85s ease-in-out}.we-f.stups.f-paar .fi-lehn.re{animation:we-lehnr .85s ease-in-out}
+@keyframes we-herz{0%,60%,100%{transform:none}20%{transform:scale(1.22)}40%{transform:scale(1.04)}}@keyframes we-lehnl{40%,65%{transform:rotate(9deg)}}@keyframes we-lehnr{40%,65%{transform:rotate(-9deg)}}
 @keyframes we-an{0%,18%,26%{opacity:0}20%,24%{opacity:.8}40%{opacity:.35}100%{opacity:1}}@keyframes we-dot{50%{opacity:.4}}@keyframes we-funke{0%,100%{transform:none}45%{transform:translateY(-24px) scale(1.12)}80%{transform:translateY(3px) scale(1.06,.92)}}
 @keyframes we-drop{from{transform:scaleY(.35)}to{transform:scaleY(1.45)}}@keyframes we-scratch{0%{transform:none}25%{transform:rotate(-130deg)}45%{transform:rotate(40deg)}65%{transform:rotate(-70deg)}100%{transform:rotate(360deg)}}
 @keyframes we-neon{0%,14%,28%,52%{opacity:.18}8%,20%,40%,60%,100%{opacity:1}}

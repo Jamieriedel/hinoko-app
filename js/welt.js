@@ -4,7 +4,7 @@
    Die Figuren kommen aus figuren.js, ihr Zustand aus zentrale.js. */
 
 const WE = { wahl: null };
-const WE_LICHT = { hinoko: '#E8503A', wavr: '#FF8A2B', buch: '#F0C79A', dart: '#46B384', foto: '#EBD3A6', friends: '#FFC933', jalr: '#C8FF2E', frei: '#B79AE0' };
+const WE_LICHT = { hinoko: '#E8503A', wavr: '#FF8A2B', buch: '#F0C79A', dart: '#46B384', foto: '#EBD3A6', friends: '#FFC933', jalr: '#C8FF2E', paar: '#FF8FA8', frei: '#B79AE0' };
 
 /* Dunkle Figuren bekommen eine Kante, damit man sie im Dunkeln sieht */
 function weBild(k, i, st, p) {
@@ -28,8 +28,8 @@ function weReihe() {
   return `<div class="welt"><svg viewBox="0 0 400 ${zeilen * H}" width="400" height="${zeilen * H}" role="group" aria-label="Projekte">${weDefs(hell.map(a => WE_LICHT[a.k]))}
     ${hell.map((a, i) => weStrahl(a.x, a.y, s * .82, WE_LICHT[a.k], i)).join('')}
     ${platz.map(({ o, k, x, y }) => { const st = o.st === 'zu' ? 'schlaf' : o.st === 'post' ? 'pause' : o.st, an = o === wahl, n = o.wer.length; return `<g class="we-p ${an ? 'an' : ''}" data-akt="weTipp" data-p="${esc(o.p.id)}" role="button" tabindex="0" aria-pressed="${an}" aria-label="${esc(`${o.p.t}, ${buWort[o.st]}`)}">${re(x - b / 2, y - 128, b, 178, 14, 'transparent')}<ellipse class="we-fleck" cx="${x.toFixed(1)}" cy="${y}" rx="${46 * s}" ry="${8 * s}" fill="${WE_LICHT[k]}" stroke="none"/>
-      <g transform="translate(${x.toFixed(1)} ${y}) scale(${(k === 'friends' ? s * .74 : k === 'dart' ? s * .86 : s).toFixed(3)})"><g class="we-f ${st} f-${k}"><g class="fi">${k === 'friends' ? [1, 2, 0].map(i => `<g transform="translate(${[0, -36, 36][i]} 0)">${weBild(k, i, st === 'arbeit' && [0, 1, 2].indexOf(i) >= n ? 'pause' : st, o.p)}</g>`).join('') : weBild(k, 0, st, o.p)}</g></g></g>
-      <text x="${x.toFixed(1)}" y="${y + 27}" text-anchor="middle" font-size="12.500" font-weight="600" stroke="none">${esc(o.p.t)}</text>${n ? Array.from({ length: n }, (_, i) => kr((x + (i - (n - 1) / 2) * 9).toFixed(1), y + 39, 2.8, '#7FE3B4', `class="we-dot" style="animation-delay:${i * .3}s"`)).join('') : poNeu(o.p.id) ? kr(x.toFixed(1), y + 39, 3.2, '#E8503A') : ''}</g>`; }).join('')}
+      <g transform="translate(${x.toFixed(1)} ${y}) scale(${(k === 'friends' ? s * .74 : k === 'dart' ? s * .86 : k === 'paar' ? s * .94 : s).toFixed(3)})"><g class="we-f ${st} f-${k}"><g class="fi">${k === 'friends' ? [1, 2, 0].map(i => `<g transform="translate(${[0, -36, 36][i]} 0)">${weBild(k, i, st === 'arbeit' && [0, 1, 2].indexOf(i) >= n ? 'pause' : st, o.p)}</g>`).join('') : weBild(k, 0, st, o.p)}</g></g></g>
+      <text x="${x.toFixed(1)}" y="${y + 27}" text-anchor="middle" font-size="${proZeile > 5 ? 11.3 : 12.5}" font-weight="600" stroke="none">${esc(o.p.t)}</text>${n ? Array.from({ length: n }, (_, i) => kr((x + (i - (n - 1) / 2) * 9).toFixed(1), y + 39, 2.8, '#7FE3B4', `class="we-dot" style="animation-delay:${i * .3}s"`)).join('') : poNeu(o.p.id) ? kr(x.toFixed(1), y + 39, 3.2, '#E8503A') : ''}</g>`; }).join('')}
   </svg><div id="weInfo">${weInfo(wahl)}</div></div>`;
 }
 function weInfo(o) {

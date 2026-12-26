@@ -9,7 +9,11 @@ const PR = { stand: null, laeuft: false };
 const PR_STAND = { aktiv: 'Aktiv', pause: 'Pausiert', fertig: 'Fertig' };
 const prArt = p => PR_STAND[p.s] ? p.s : 'aktiv';
 const prLink = u => /^https?:\/\//i.test(u || '') ? u : '';
-const prLetzte = p => PR.stand?.[p.repo]?.l?.[0];
+/* Teilen sich zwei Projekte ein Repository, hat eines einen Ordner („pfad“). Was darin passiert, zählt nur dort, alles andere beim Nachbarn. */
+const prKey = p => p.repo + (p.pfad ? ':' + p.pfad : '');
+const prNachbarn = p => p.pfad || !p.repo ? [] : projekte().filter(q => q.pfad && q.repo === p.repo);
+const prStand = p => { const s = PR.stand?.[prKey(p)]; if (!s?.l) return s; const fremd = new Set(prNachbarn(p).flatMap(q => (PR.stand[prKey(q)]?.l || []).map(x => x.s))); return { ...s, l: s.l.filter(x => !x.s || !fremd.has(x.s)).slice(0, 5) }; };
+const prLetzte = p => prStand(p)?.l?.[0];
 /* Zuletzt bearbeitete zuerst, danach die ohne GitHub in ihrer Reihenfolge */
 const prListe = s => projekte().filter(p => prArt(p) === s).map((p, i) => [p, i]).sort((a, b) => (prLetzte(b[0])?.d || '').localeCompare(prLetzte(a[0])?.d || '') || a[1] - b[1]).map(x => x[0]);
 
@@ -32,7 +36,7 @@ SEITEN.projekte = {
 SEITEN.projekt = {
   eng: true, get titel() { return prVon(S.param)?.t || 'Projekt'; },
   render() {
-    const p = prVon(S.param), s = prArt(p), l = vhAufgaben(p.id), offen = l.filter(x => !x.f), f = l.filter(x => x.f), st = PR.stand?.[p.repo], url = prLink(p.url);
+    const p = prVon(S.param), s = prArt(p), l = vhAufgaben(p.id), offen = l.filter(x => !x.f), f = l.filter(x => x.f), st = prStand(p), url = prLink(p.url);
     const aend = !p.repo ? '' : st?.l?.length ? st.l.slice(0, 5).map(x => `<li class="r"><span class="r-t pr-v"><b>${esc(x.t)}</b></span><span class="r-w pr-w">${gross(relTag(x.d))}</span></li>`).join('')
       : `<li class="r-leer">${st?.zu ? `${esc(p.repo.split('/')[1])} ist privat. Gib dem Schlüssel der App auf GitHub auch Zugriff auf dieses Repository, dann stehen die Änderungen hier.` : !st && navigator.onLine ? 'Wird geladen …' : 'Gerade nicht erreichbar.'}</li>`;
     return `${buKopf(p)}${p.repo ? poFaden(p) : ''}
@@ -71,13 +75,15 @@ AKT.prAendern = () => prForm(prVon(S.param));
 /* ---------- Letzte Änderungen von GitHub ---------- */
 
 /* Öffentliche Repositories gehen ohne Schlüssel. Nur wenn GitHub „nicht gefunden“ meldet, fragt die App mit dem Schlüssel aus dem Abgleich. */
-async function prCommits(repo) {
-  const hol = kopf => echtFetch(`https://api.github.com/repos/${repo}/commits?per_page=30`, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json', ...kopf } });
+async function prCommits(key) {
+  const [repo, pfad] = key.split(':');
+  const hol = kopf => echtFetch(`https://api.github.com/repos/${repo}/commits?per_page=30${pfad ? `&path=${encodeURIComponent(pfad)}` : ''}`, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json', ...kopf } });
   let r = await hol({});
   if (r.status === 404 && AB.cfg) r = await hol({ Authorization: `Bearer ${AB.cfg.token}` });
   if ([401, 403, 404].includes(r.status) && r.headers.get('x-ratelimit-remaining') !== '0') return { zu: true };
   if (!r.ok) throw new Error('GitHub ' + r.status);
-  return { l: (await r.json()).filter(c => c.commit?.author?.date && !/^Merge /.test(c.commit.message)).slice(0, 5).map(c => ({ d: iso(new Date(c.commit.author.date)), z: Date.parse(c.commit.author.date), t: c.commit.message.split('\n')[0].slice(0, 160) })) };
+  return { l: (await r.json()).filter(c => c.commit?.author?.date && !/^Merge /.test(c.commit.message))
+    .slice(0, 25).map(c => ({ s: c.sha?.slice(0, 10), d: iso(new Date(c.commit.author.date)), z: Date.parse(c.commit.author.date), t: c.commit.message.split('\n')[0].slice(0, 160) })) };
 }
 async function prHolen() {
   if (PR.laeuft) return;
@@ -85,7 +91,7 @@ async function prHolen() {
   const vorher = JSON.stringify(PR.stand);
   try {
     PR.stand ??= await kvLies('projektstand') || {};
-    const jetzt = Date.now(), dran = [...new Set([HINOKO, ...projekte().filter(p => prArt(p) !== 'fertig')].map(p => p.repo).filter(Boolean))].filter(r => !(jetzt - (PR.stand[r]?.zeit || 0) < 9e5));
+    const jetzt = Date.now(), dran = [...new Set([HINOKO, ...projekte().filter(p => prArt(p) !== 'fertig')].filter(p => p.repo).map(prKey))].filter(r => !(jetzt - (PR.stand[r]?.zeit || 0) < 9e5));
     if (dran.length && navigator.onLine) {
       await Promise.all(dran.map(async r => { try { PR.stand[r] = { ...await prCommits(r), zeit: jetzt }; } catch { PR.stand[r] = { ...PR.stand[r], zeit: jetzt - 78e4 }; } }));   // bei Fehlern in zwei Minuten noch einmal
       await kvSchreib('projektstand', PR.stand);
