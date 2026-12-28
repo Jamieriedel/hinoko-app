@@ -1,7 +1,7 @@
 'use strict';
 /* Agentenzentrale · Balance: Wochenblick über vier Bereiche und der Feierabend.
    S.einstellungen.balance = { namen: { menschen: 'Vivi' }, tage: [{ id: Tag, m: { ruhe: 1 } }], still: { ruhe: Tag }, rh: { ruhe: 'n2' }, fokus: { w: Montag, m: { ruhe: 1, projekte: -1 } } }
-   Rhythmus: p2 = höchstens zwei Tage Pause, n1 = mindestens einmal pro Woche. Der Fokus gilt nur für die laufende Woche.
+   Rhythmus: p2 = höchstens zwei Tage Pause, n1 = mindestens einmal pro Woche, aus = egal. Bewegung lässt sich auch im Trainingsplan einstellen. Der Fokus gilt nur für die laufende Woche.
    Projekte und Bewegung füllen sich selbst: aus erledigten Aufgaben und aus dem Training. Alles lässt sich auch antippen.
    S.einstellungen.feierabend = Zeitpunkt. Er gilt bis fünf Uhr morgens, auf allen Geräten.
    Mit Absicht ohne Punkte, Prozente und Serien: Balance soll keine Aufgabe werden. */
@@ -30,7 +30,7 @@ const balFokus = k => { const f = balDaten().fokus; return f?.w === balMontag() 
 /* Mehr Fokus: ein Tag weniger Pause oder zwei Mal mehr pro Woche. Weniger: Diese Woche erinnert nichts daran. */
 function balRhythmus(k) {
   const r = balDaten().rh[k] || BAL_RH[k], n = +r.slice(1), f = balFokus(k);
-  return f < 0 ? null : r[0] === 'p' ? { p: f ? Math.max(1, n - 1) : n } : { n: f ? Math.min(7, n + 2) : n };
+  return f < 0 || r === 'aus' ? null : r[0] === 'p' ? { p: f ? Math.max(1, n - 1) : n } : { n: f ? Math.min(7, n + 2) : n };
 }
 /* Tage seit dem letzten Mal, heute = 0 */
 const balSeit = k => { const h = tag(balHeute()); for (let i = 0; i < 60; i++) if (balDa(k, iso(plusTage(h, -i)))) return i; return null; };
@@ -69,10 +69,10 @@ function balWoche() {
     ${w ? `<div class="ba-h"><p>${esc(w.t)}</p><button data-akt="balOk" data-k="${w.k}">Okay</button></div>` : ''}</section>`;
 }
 AKT.balNamen = async () => {
-  const b = balDaten(), rh = ['p1', 'p2', 'p3', 'n1', 'n2', 'n3', 'n4', 'n5'];
+  const b = balDaten(), rh = ['p1', 'p2', 'p3', 'p4', 'p5', 'p7', 'n1', 'n2', 'n3', 'n4', 'n5', 'aus'];
   const ok = await dialog(`<form method="dialog"><h2 tabindex="-1" autofocus>Was brauchst du gerade?</h2><p>Gilt bis Sonntag, danach ist wieder alles normal.</p>
     ${BEREICHE.map(([k]) => `<fieldset class="ba-w"><legend>${esc(balName(k))}</legend><div class="chipwahl">${[[-1, 'Weniger'], [0, 'Normal'], [1, 'Mehr']].map(([w, t]) => `<label><input type="radio" name="bF-${k}" value="${w}" ${balFokus(k) === w ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>`).join('')}
-    <details class="klapp"><summary>Was normal ist</summary><p>Pausentage sind das Maximum, „pro Woche“ ist das Minimum.</p>${BEREICHE.map(([k, t]) => `<div class="m-zwei ba-r"><label class="m-feld">${t}<input type="text" id="bN-${k}" maxlength="14" value="${esc(balName(k))}" placeholder="${t}" autocomplete="off"></label><label class="m-feld">Rhythmus<select id="bR-${k}">${rh.map(r => `<option value="${r}" ${(b.rh[k] || BAL_RH[k]) === r ? 'selected' : ''}>${r[0] === 'p' ? mehrzahl(+r[1], 'Tag Pause', 'Tage Pause') : `${r[1]}× pro Woche`}</option>`).join('')}</select></label></div>`).join('')}</details>
+    <details class="klapp"><summary>Was normal ist</summary><p>Pausentage sind das Maximum, „pro Woche“ ist das Minimum.</p>${BEREICHE.map(([k, t]) => `<div class="m-zwei ba-r"><label class="m-feld">${t}<input type="text" id="bN-${k}" maxlength="14" value="${esc(balName(k))}" placeholder="${t}" autocomplete="off"></label><label class="m-feld">Rhythmus<select id="bR-${k}">${rh.map(r => `<option value="${r}" ${(b.rh[k] || BAL_RH[k]) === r ? 'selected' : ''}>${r === 'aus' ? 'Egal' : r[0] === 'p' ? mehrzahl(+r[1], 'Tag Pause', 'Tage Pause') : `${r[1]}× pro Woche`}</option>`).join('')}</select></label></div>`).join('')}</details>
     <div class="reihe ende"><button class="knopf leise" value="" formnovalidate>Abbrechen</button><button class="knopf" value="ja">Speichern</button></div></form>`);
   if (ok !== 'ja') return;
   const n = {}, r = {}, m = {};

@@ -122,7 +122,7 @@ const seitText = (d, vor = 'Zuletzt ') => vor + relTag(d);
 
 /* ---------- Die Kugelhantel: wach nach dem Training, schläft nach vier Tagen Pause ---------- */
 
-const trZustand = () => { const l = trLogs()[0]; return TR.lauf ? 'arbeit' : l && abstand(l.d) > -4 ? 'pause' : 'schlaf'; };
+const trZustand = () => { const l = trLogs()[0]; return TR.lauf ? 'arbeit' : l && -abstand(l.d) < (balRhythmus('bewegung')?.p ?? 2) + 2 ? 'pause' : 'schlaf'; };
 const trFigur = (g = 64) => `<svg class="kr-fig ${trZustand()} f-kraft" viewBox="-50 -104 100 108" width="${g}" height="${Math.round(g * 1.08)}" aria-hidden="true"><g class="we-f ${trZustand()}"><g class="fi">${FIGUR.kraft.bild(trZustand())}</g></g></svg>`;
 
 /* ================= Der Trainer =================
@@ -253,11 +253,13 @@ SEITEN.trplan = {
     return `${p.einheiten.map((e, i) => `<section class="bl"><div class="bl-k"><h2>${esc(e.t)}</h2><button class="sh-link" data-akt="trEhMehr" data-i="${i}" aria-label="${esc(e.t)}: umbenennen, verschieben oder löschen">Mehr</button></div><ul class="rl" data-zieh="ueb" data-i="${i}">${e.ueb.map((x, j) => `<li class="zi" data-z="${j}"><button class="zi-k" data-akt="trUeb" data-i="${i}" data-j="${j}"><span class="r-t"><b>${esc(ueVon(x.u).t)}</b><small>${esc(ueVon(x.u).g)}</small></span><span class="kr-pi">${zielText(x)}</span></button>${griff(ueVon(x.u).t)}</li>`).join('')}
         <li><button class="r kr-dazu" data-akt="trUebNeu" data-i="${i}">${icon('plus')}<span class="r-t"><b>Übung dazu</b></span></button></li></ul></section>`).join('')}
       <div class="reihe"><button class="knopf leise" data-akt="trEhNeu">Neue Einheit</button>${aktiv ? '' : '<button class="knopf" data-akt="trAktiv">Diesen Plan nutzen</button>'}</div>
-      <section class="bl vh-k"><div class="bl-k"><h2>Pause zwischen den Sätzen</h2></div><div class="chipwahl">${[[0, 'Aus'], [60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']].map(([w, t]) => `<label><input type="radio" name="trP" value="${w}" data-wechsel="trPause" ${trPause() === w ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></section>
+      <section class="bl vh-k"><div class="bl-k"><h2>Höchstens Pause zwischen zwei Trainings</h2></div><div class="chipwahl">${[['p1', '1 Tag'], ['p2', '2 Tage'], ['p3', '3 Tage'], ['p4', '4 Tage'], ['p5', '5 Tage'], ['p7', '7 Tage'], ['aus', 'Egal']].map(([w, t]) => `<label><input type="radio" name="trR" value="${w}" data-wechsel="trRuhe" ${(balDaten().rh.bewegung || BAL_RH.bewegung) === w ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div><p class="ruhig">Danach erinnert dich die App. Kurse und anderer Sport zählen mit.${balFokus('bewegung') ? ` Diese Woche steht Bewegung auf „${balFokus('bewegung') > 0 ? 'Mehr' : 'Weniger'}“, das geht vor.` : ''}</p></section>
+      <section class="bl"><div class="bl-k"><h2>Pause zwischen den Sätzen</h2></div><div class="chipwahl">${[[0, 'Aus'], [60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']].map(([w, t]) => `<label><input type="radio" name="trP" value="${w}" data-wechsel="trPause" ${trPause() === w ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></section>
       <div class="reihe"><button class="link" data-akt="trPlanName">Umbenennen</button><button class="link leise" data-akt="trPlanWeg">Plan löschen</button></div>`;
   },
 };
 const planHier = () => trPlaene().find(p => p.id === S.param);
+EIN.trRuhe = z => { const b = balDaten(); b.rh.bewegung = z.value; delete b.still.bewegung; speichereEinstellungen(); toast(z.value === 'aus' ? 'Keine Erinnerung mehr.' : `Höchstens ${mehrzahl(+z.value.slice(1), 'Tag', 'Tage')} Pause.`); };
 EIN.trPause = z => { trDaten().pause = Number(z.value); speichereEinstellungen(); };
 AKT.trAktiv = () => { trDaten().aktiv = S.param; trSpeichern('Jetzt dein aktiver Plan.'); };
 AKT.trPlanName = async () => { const p = planHier(), r = await nameDialog('Plan umbenennen', p.t, 'Speichern'); if (r) { p.t = r.t; trPlanFest(p); } };

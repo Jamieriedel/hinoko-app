@@ -44,3 +44,4 @@ body.kraft-lauf .leiste{display:none}body.kraft-lauf>.toast{top:calc(12px + var(
 .zi{display:flex;align-items:center;gap:4px}.zi-k{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:62px;padding:9px 0;text-align:left;color:inherit}.kr-pi{flex:none;padding:7px 13px;border-radius:99px;background:var(--karte);font-size:15px;font-weight:600;white-space:nowrap}
 .st{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:12px;font-weight:600}.st>div{display:flex;align-items:center;border-radius:20px;background:rgba(255,255,249,.08)}.st button{width:56px;height:56px;font-size:26px;line-height:1;text-align:center;border-radius:20px}.st button:hover{background:rgba(255,255,249,.08)}.st b{min-width:46px;text-align:center;font-size:23px;font-weight:600}
 #dlg .st-w{margin:18px 0 0}#ueF+.m-wahl{margin-top:14px}
+.chipwahl+.ruhig{margin-top:12px}
