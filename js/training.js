@@ -181,7 +181,7 @@ const GEFUEHL = [['l', 'Locker'], ['p', 'Passt'], ['s', 'Am Limit']];
 
 function trHeute() {
   const e = trNaechste(), l = trLogs()[0];
-  const [t, u] = TR.lauf ? [TR.lauf.t, 'Läuft gerade'] : e ? [e.t, inWoche(0) >= trZiel() ? 'Wochenziel geschafft, ein Ruhetag passt auch' : l ? seitText(l.d, 'Letztes Training ') : 'Deine erste Einheit'] : ['Dein erster Plan', 'Such dir eine Vorlage aus oder bau selbst'];
+  const [t, u] = TR.lauf ? [TR.lauf.t, 'Läuft gerade'] : e ? [e.t, balPause() || (l ? seitText(l.d, 'Letztes Training ') : 'Deine erste Einheit')] : ['Dein erster Plan', 'Such dir eine Vorlage aus oder bau selbst'];
   return `<section class="bl"><div class="bl-k"><h2>Training</h2>${e || l ? '<a class="sh-link" href="#/training">Alles</a>' : ''}</div><div class="kr-h">${trFigur(58)}<a class="kr-h-t" href="#/${TR.lauf ? 'einheit' : 'training'}"><b>${esc(t)}</b><small>${esc(u)}</small></a>${TR.lauf || e ? `<button class="knopf klein kr-k" data-akt="trLos">${TR.lauf ? 'Weiter' : 'Start'}</button>` : '<a class="knopf klein kr-k" href="#/training">Ansehen</a>'}</div></section>`;
 }
 
