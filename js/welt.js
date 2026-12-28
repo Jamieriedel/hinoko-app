@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Reihe: alle aktiven Projekte stehen nebeneinander auf der Startseite, jedes immer am selben Platz.
+/* Zentrale · Reihe: alle aktiven Projekte stehen nebeneinander auf der Startseite, jedes immer am selben Platz.
    Licht hat, wer arbeitet. Punkte unter dem Namen zählen die Agenten. Ein Tipp wählt aus, darunter steht, was los ist.
    Die Figuren kommen aus figuren.js, ihr Zustand aus zentrale.js. */
 

@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Finanzen, Verlauf und messbare Ziele. Die Buchungen selbst stehen in buchung.js. */
+/* Zentrale · Finanzen, Verlauf und messbare Ziele. Die Buchungen selbst stehen in buchung.js. */
 
 const FARBE_EIN = '#2F6DA8', FARBE_AUS = '#E8503A';
 function fiMonate() {

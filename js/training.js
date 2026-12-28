@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Training: Trainingspläne, Training Satz für Satz, Verlauf.
+/* Zentrale · Training: Trainingspläne, Training Satz für Satz, Verlauf.
    Pläne und fertige Einheiten liegen in S.einstellungen.training und gehen mit dem Abgleich auf alle Geräte.
    Die laufende Einheit liegt nur auf diesem Gerät (kv „training-lauf“), damit nicht jeder Satz einen Abgleich auslöst.
    plaene: [{ id, t, einheiten: [{ k, t, ueb: [{ u, s: Sätze, w: [von, bis] }] }] }]   logs: [{ id, d, z, min, p, e, t, ueb: [{ u, s: [[kg, wdh]] }], n }]

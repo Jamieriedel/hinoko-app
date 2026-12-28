@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Figuren: jedes Logo als lebendige Figur. Die Füße stehen auf dem Nullpunkt.
+/* Zentrale · Figuren: jedes Logo als lebendige Figur. Die Füße stehen auf dem Nullpunkt.
    Zustände: arbeit, pause, schlaf. Die Augen folgen dem Finger über --px und --py. */
 
 const kr = (x, y, r, f, mehr = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="none" ${mehr}/>`;

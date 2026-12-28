@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Abgleich über ein privates GitHub-Repository.
+/* Zentrale · Abgleich über ein privates GitHub-Repository.
    plan.json: alles aus der App. bilder/: verkleinerte Bilder und Belege. shop.json, instagram.json, finanzen.json, strategie.json und eingang.json (vorbereitete Beiträge): werden nur gelesen.
    Videos bleiben auf dem Gerät. Der Zugangsschlüssel liegt nur in der Datenbank dieses Browsers und geht nur an api.github.com. */
 

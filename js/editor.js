@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Ein Beitrag: bearbeiten, posten, anlegen */
+/* Zentrale · Ein Beitrag: bearbeiten, posten, anlegen */
 
 const aktuell = () => S.videos.find(v => v.id === S.offen);
 const ed = $('#editor');

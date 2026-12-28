@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Zentrale: was in den Projekten gerade passiert (gezeichnet in welt.js, Figuren in figuren.js, Aufträge in post.js).
+/* Zentrale: was in den Projekten gerade passiert (gezeichnet in welt.js, Figuren in figuren.js, Aufträge in post.js).
    Ob dort gearbeitet wird, zeigt GitHub: Wer in der letzten Stunde etwas hochgeladen hat, arbeitet. Jeder Zweig (Branch) zählt als ein Agent.  */
 
 const BU = { daten: null, laeuft: false, uhr: 0 };

@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Projekte: alles, woran gerade gearbeitet wird, auch neben hinoko.
+/* Zentrale · Projekte: alles, woran gerade gearbeitet wird, auch neben hinoko.
    Startwerte stehen unter „projekte“ in strategie.json, eigene Änderungen liegen wie bei den Vorhaben in S.einstellungen.strategie.
    Liegt ein Projekt auf GitHub, holt die App die letzten Änderungen von dort. Sie werden nur auf dem Gerät gemerkt. */
 

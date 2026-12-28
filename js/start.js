@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Start */
+/* Zentrale · Start */
 
 window.addEventListener('hashchange', route);
 

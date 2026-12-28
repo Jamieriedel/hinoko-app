@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Kern: Daten, Regeln, Speichern, Seitenwechsel.
+/* Zentrale · Kern: Daten, Regeln, Speichern, Seitenwechsel.
    Die Daten kommen aus speicher.js (/api/stand) und liegen auf dem Gerät. */
 
 const IG = { max: 2200, tags: 30, hoch: 'https://www.instagram.com/' };

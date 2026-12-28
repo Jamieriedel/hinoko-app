@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Aufgaben, Startseite „Heute“ und „Planung“.
+/* Zentrale · Aufgaben, Startseite „Heute“ und „Planung“.
    Grundlage ist strategie.json aus dem privaten Repository, eigene Änderungen liegen in S.einstellungen.strategie und überdecken sie je Eintrag. */
 
 const stEigen = () => { const e = S.einstellungen.strategie ??= {}; for (const k of ['aufgaben', 'vorhaben', 'projekte', 'weg', 'checks']) e[k] ??= []; e.modell ??= {}; return e; };

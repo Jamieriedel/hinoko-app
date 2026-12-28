@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Post: Aufträge an die Agenten und ihre Antworten.
+/* Zentrale · Post: Aufträge an die Agenten und ihre Antworten.
    Ein Auftrag ist ein Issue im privaten Datenrepository. Eine geplante Aufgabe bei Claude reagiert auf jedes neue Issue, arbeitet im Repository des Projekts und antwortet als Kommentar.
    Die App braucht dafür nur den Schlüssel aus dem Abgleich, mit dem zusätzlichen Recht „Issues“. */
 
@@ -55,7 +55,7 @@ document.addEventListener('submit', async e => {
 
 /* ---------- Einrichtung ---------- */
 
-const poAuftrag = () => `Du bist der Agent hinter der Zentrale in Jamies hinoko-App. Ausgelöst wirst du von einem neuen Issue in ${AB.cfg?.repo || 'Jamieriedel/hinoko-daten'}.
+const poAuftrag = () => `Du bist der Agent hinter Jamies App „Zentrale“. Ausgelöst wirst du von einem neuen Issue in ${AB.cfg?.repo || 'Jamieriedel/hinoko-daten'}.
 
 1. Lies das auslösende Issue. Enthält es nicht die Zeile „<!-- zentrale:… -->“, beende dich ohne Antwort.
 2. Der Text über der Trennlinie ist Jamies Auftrag. Darunter stehen Projekt und Repository. Steht dort „Vorheriger Auftrag: #…“, lies dieses Issue mit seinen Kommentaren als Vorgeschichte.

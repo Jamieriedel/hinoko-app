@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Liest Rechnungen als PDF oder Foto: Vorschaubild, Betrag, Datum und Absender.
+/* Zentrale · Liest Rechnungen als PDF oder Foto: Vorschaubild, Betrag, Datum und Absender.
    Alles passiert auf dem Gerät. pdf.js (Mozilla) und Tesseract (Texterkennung) werden erst geladen, wenn sie gebraucht werden. */
 
 let _pdfjs;

@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Am Mac: als eigene App ins Dock legen, Tasten, Zahl am Symbol */
+/* Zentrale · Am Mac: als eigene App ins Dock legen, Tasten, Zahl am Symbol */
 
 const istMac = () => /^Mac/.test(navigator.platform) && !(navigator.maxTouchPoints > 1);
 const istSafari = () => /^((?!chrome|chromium|android|edg).)*safari/i.test(navigator.userAgent);

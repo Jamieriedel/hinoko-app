@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Speicher auf dem Gerät.
+/* Zentrale · Speicher auf dem Gerät.
    Ersetzt den früheren Python-Server: Alles liegt in der IndexedDB dieses Browsers. Aufrufe an /api/… landen hier,
    die Oberfläche merkt davon nichts. Der Abgleich zwischen Geräten steht in abgleich.js. */
 

@@ -1,6 +1,6 @@
 # Agentenzentrale
 
-Früher hinoko-App. Repo, Datenbank und Kennungen heißen weiter `hinoko…`, damit Installationen und Daten erhalten bleiben. `hinoko` meint in der App nur noch den Shop.
+Kurz „Zentrale“, früher hinoko-App. Repo, Adresse, Datenbank und die Kennung in Sicherungen und Terminen heißen weiter `hinoko…`, damit Installationen und Daten erhalten bleiben. `hinoko` meint in der App nur noch den Shop.
 
 Strategie, Planung, Finanzen und Zahlen für ein Ein-Personen-Geschäft. Läuft als App im Browser, auch offline.
 

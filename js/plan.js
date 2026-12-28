@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Finanzplan: geplante Einnahmen und Ausgaben je Jahr, daneben die Wirklichkeit.
+/* Zentrale · Finanzplan: geplante Einnahmen und Ausgaben je Jahr, daneben die Wirklichkeit.
    Liegt in S.einstellungen.finanz.plan[jahr] = { beutel: { '01': n }, preis, posten: [{ id, art, t, k, b, r, m }] } */
 
 const PLAN = { jahr: '' };

@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Rahmen, Beiträge, Kalender, Profil */
+/* Zentrale · Rahmen, Beiträge, Kalender, Profil */
 
 /* ================= Rahmen ================= */
 

@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Strategie: Ziel, Vorhaben, Monatscheck, Geschäftsmodell */
+/* Zentrale · Strategie: Ziel, Vorhaben, Monatscheck, Geschäftsmodell */
 
 const qText = m => `Ende ${mLang(m)}`;
 const vhAufgaben = id => aufgaben().filter(x => x.v === id);

@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · App-Teil: Schnellzugriff, Teilen, Kalender, Abgleich einrichten, Einstellungen */
+/* Zentrale · App-Teil: Schnellzugriff, Teilen, Kalender, Abgleich einrichten, Einstellungen */
 
 const istApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const istIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -43,14 +43,14 @@ function baueIcs(liste) {
   const utc = d => `${d.getUTCFullYear()}${zwei(d.getUTCMonth() + 1)}${zwei(d.getUTCDate())}T${zwei(d.getUTCHours())}${zwei(d.getUTCMinutes())}00Z`;
   const falte = s => { const aus = []; let t = '', n = 0; for (const c of s) { const l = new TextEncoder().encode(c).length; if (n + l > 73) { aus.push(t); t = ' '; n = 1; } t += c; n += l; } return [...aus, t].join('\r\n'); };
   const ganztags = x => ['BEGIN:VEVENT', `UID:${x.id}@hinoko-aufgabe`, `DTSTAMP:${utc(new Date())}`, `DTSTART;VALUE=DATE:${x.d.replace(/-/g, '')}`, falte(`SUMMARY:${z(x.t)}`), ...(x.n ? [falte(`DESCRIPTION:${z(x.n)}`)] : []), 'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Heute fällig', 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT'];
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//hinoko//Postzentrale//DE', 'CALSCALE:GREGORIAN', ...liste.flatMap(v => { if (!v.plan) return ganztags(v); const s = termin(v); return ['BEGIN:VEVENT', `UID:${v.id}@hinoko-postzentrale`, `DTSTAMP:${utc(new Date())}`, `DTSTART:${utc(s)}`, `DTEND:${utc(new Date(+s + 9e5))}`,
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Jamie Riedel//Zentrale//DE', 'CALSCALE:GREGORIAN', ...liste.flatMap(v => { if (!v.plan) return ganztags(v); const s = termin(v); return ['BEGIN:VEVENT', `UID:${v.id}@hinoko-postzentrale`, `DTSTAMP:${utc(new Date())}`, `DTSTART:${utc(s)}`, `DTEND:${utc(new Date(+s + 9e5))}`,
     falte(`SUMMARY:${z(`Posten: ${v.titel}`)}`), falte(`DESCRIPTION:${z(v.plan.caption || 'Noch keine Caption')}`), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Jetzt posten', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT']; }), 'END:VCALENDAR'].join('\r\n') + '\r\n';
 }
 const kommende = () => offeneMitTermin().filter(v => termin(v) > new Date());
 AKT.inKalender = z => {
   const l = z.dataset.id ? S.videos.filter(v => v.id === z.dataset.id && v.plan.datum) : [...kommende(), ...offeneAufgaben().filter(x => x.d >= heute())];
   if (!l.length) return toast('Dafür braucht es einen Termin in der Zukunft.');
-  ladeHerunter(new Blob([baueIcs(l)], { type: 'text/calendar;charset=utf-8' }), l.length > 1 ? 'hinoko-termine.ics' : 'hinoko-termin.ics');
+  ladeHerunter(new Blob([baueIcs(l)], { type: 'text/calendar;charset=utf-8' }), l.length > 1 ? 'zentrale-termine.ics' : 'zentrale-termin.ics');
 };
 
 /* ---------- Abgleich: Zustand und Einrichtung ---------- */
@@ -58,7 +58,7 @@ AKT.inKalender = z => {
 const abText = () => ({ aus: 'Nur auf diesem Gerät', laeuft: 'Gleicht ab …', offline: 'Offline, wird später abgeglichen', fehler: 'Abgleich gestört', gut: AB.zeit ? `Abgeglichen um ${uhrzeit(AB.zeit)}` : 'Verbunden' })[AB.zustand];
 function abAnzeigen() { const w = $('#abWarnung'); if (w) w.outerHTML = abWarnung(); $$('[data-ab]').forEach(e => { e.textContent = abText(); e.dataset.ab = AB.zustand; }); const f = $('#abFehler'); if (f) { f.textContent = ['fehler', 'offline'].includes(AB.zustand) ? AB.text : ''; f.hidden = !f.textContent; } }
 window.addEventListener('pz-abgleich', abAnzeigen);
-const SCHLUESSEL = 'https://github.com/settings/personal-access-tokens/new?name=hinoko-app&description=Abgleich%20der%20hinoko-App&contents=write&expires_in=365';
+const SCHLUESSEL = 'https://github.com/settings/personal-access-tokens/new?name=zentrale&description=Abgleich%20der%20Zentrale&contents=write&expires_in=365';
 AKT.abEin = async () => {
   const neu = !AB.cfg, einf = !!navigator.clipboard?.readText;
   const ok = await dialog(`<form method="dialog" autocomplete="off"><h2>${neu ? 'Dieses Gerät verbinden' : 'Neuer Schlüssel'}</h2>
@@ -108,7 +108,7 @@ const abWarnung = () => `<div id="abWarnung">${AB.cfg && AB.zustand === 'fehler'
 AKT.sichExport = async () => {
   allesRaus(); await Promise.all(unterwegs);
   const d = { art: 'hinoko-postzentrale', stand: new Date().toISOString(), plan: await liesPlan(), shop: S.shop, finanzen: S.finanzen, strategie: S.strategie };
-  ladeHerunter(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), `hinoko-sicherung-${heute()}.json`);
+  ladeHerunter(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), `zentrale-sicherung-${heute()}.json`);
 };
 async function planErsetzen(plan) {
   await allesGespeichert(); await sende('/api/sicherung');

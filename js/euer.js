@@ -1,5 +1,5 @@
 'use strict';
-/* hinoko · Einnahmen-Überschuss-Rechnung für Kleinunternehmer, als PDF und als Mappe mit allen Rechnungen.
+/* Zentrale · Einnahmen-Überschuss-Rechnung für Kleinunternehmer, als PDF und als Mappe mit allen Rechnungen.
    Eine Rechenhilfe, keine Steuerberatung. Grundlage ist der Tag der Zahlung. */
 
 const EU = { jahr: '', offen: '' };
@@ -100,7 +100,7 @@ function euerPdf(j) {
   for (const z of e.zeilen) reihe(String(z.nr), z.t, z.summe);
   reihe(Number(j) <= 2025 ? '75' : '76', 'Summe Betriebsausgaben', e.ausSumme, true); p.y += 10;
   p.text(e.gewinn < 0 ? 'Verlust' : 'Gewinn', 90, 14, { fett: true }); p.text(minus(e.gewinn), 545, 14, { fett: true, rechts: true }); p.y += 36;
-  p.absatz(`Zeilennummern nach dem amtlichen Vordruck Anlage EÜR ${Number(j) <= 2025 ? '2025' : '2026'}. Erstellt am ${fmtVoll(heute())} mit der hinoko-App aus den dort erfassten Zahlungen. Die Zuordnung ist eine Arbeitshilfe und ersetzt keine Steuerberatung.`);
+  p.absatz(`Zeilennummern nach dem amtlichen Vordruck Anlage EÜR ${Number(j) <= 2025 ? '2025' : '2026'}. Erstellt am ${fmtVoll(heute())} mit der App „Zentrale“ aus den dort erfassten Zahlungen. Die Zuordnung ist eine Arbeitshilfe und ersetzt keine Steuerberatung.`);
   const liste = (titel, l) => {
     if (p.platz(70)) p.y = 60; p.y += 14; p.text(titel, 50, 11.5, { fett: true }); p.y += 7; p.linie(.3, .8); p.y += 14;
     for (const x of [...l].sort((u, v) => u.d.localeCompare(v.d))) { p.platz(16); const b = x.anteil ?? x.b; p.text(fmtVoll(x.d), 50, 9); p.text(buName(x) + (x.anteil !== undefined && Math.abs(x.anteil - x.b) > .004 ? `, anteilig von ${eur2(x.b)}` : ''), 112, 9, { max: 300 }); if (x.beleg) p.text(`Beleg ${nr.get(x.beleg)}`, 425, 9, { grau: .4 }); p.text(minus(b), 545, 9, { rechts: true }); p.y += 14; }
