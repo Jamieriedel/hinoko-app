@@ -41,6 +41,7 @@ document.addEventListener('focusout', () => { if (NACH.warten) setTimeout(nachse
     await ladeDateien();
     AB.cfg = await kvLies('zugang') || null; if (AB.cfg) AB.zustand = 'gut';
     NACH.basis = await version();
+    await laufDaten();
     await neuLaden();
     route();
     navigator.storage?.persist?.().catch(() => {});

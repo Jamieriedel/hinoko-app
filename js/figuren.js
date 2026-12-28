@@ -47,6 +47,10 @@ const FIGUR = {
   /* Das Λ aus JΛLR. Die Augen sitzen dort, wo der Querstrich fehlt */
   jalr: { namen: ['Lambda'], wand: '#060607',
     bild: st => `<g class="fi-neon">` + li('M-27 -4L0 -70L27 -4', '#C8FF2E', 22, 'stroke-linejoin="round" opacity=".07"') + li('M-27 -4L0 -70L27 -4', '#C8FF2E', 14, 'stroke-linejoin="round" opacity=".13"') + li('M-27 -4L0 -70L27 -4', '#C8FF2E', 8.5, 'stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="8"') + '</g>' + augen(st, [[-8.500, -26], [8.500, -26]], { r: 8, p: 4.4, lid: '#C8FF2E' }) },
+  /* Die Kugelhantel vom Training. Sie steht nicht in der Projektreihe, sondern in ihrer eigenen Karte. */
+  kraft: { namen: ['Kugel'], wand: '#2B332C',
+    bild: st => li('M-17 -52C-25 -78 -20 -92 0 -92S25 -78 17 -52', '#7E9A82', 10, 'stroke-linecap="round"') + fl('M-22 -4C-36 -14 -38 -34 -29 -47C-21 -59 21 -59 29 -47C38 -34 36 -14 22 -4C18 -1 -18 -1 -22 -4z', '#BBCBBC') + fl('M-25 -40C-21 -48 -13 -51 -6 -52', 'none', 'style="stroke:#fff;stroke-opacity:.55;stroke-width:3.5;stroke-linecap:round"')
+      + augen(st, [[-11, -31], [11, -31]], { r: 8.5, p: 4.7, lid: '#17100B' }) + (st === 'schlaf' ? '' : `<ellipse class="fi-mund" cx="0" cy="-15" rx="4.500" ry="3" fill="#17100B" stroke="none"/>`) },
   frei: { namen: ['Neu', 'Zwo', 'Drei'], wand: '#3A2E4A',
     bild: (st, wer, p) => { const f = ['#E3C7F2', '#BDE6EE', '#FFC9D3', '#E8EBB4'][[...String(p?.id)].reduce((n, c) => n + c.charCodeAt(0), 0) % 4]; return beine(14, -16, f) + re(-32, -78, 64, 64, 17, f) + augen(st, [[-12, -56], [12, -56]], { r: 9, p: 5, lid: '#1B120B' }) + `<text x="0" y="-24" text-anchor="middle" fill="#1B120B" stroke="none" font-size="19" font-weight="700">${esc(String(p?.t || '?').slice(0, 1).toUpperCase())}</text>`; } },
 };

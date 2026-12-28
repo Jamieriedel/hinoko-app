@@ -92,7 +92,7 @@ function aenderePlan(fn, still) {
 const jetztIso = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 19); };
 async function tagesSicherung(plan, jetzt) {
   const liste = await kvLies('sicherungen') || [], name = 'plan-' + (jetzt ? jetztIso().replace(/:/g, '') : jetztIso().slice(0, 10));
-  if (liste.some(s => s.name === name) || (!jetzt && !Object.keys(plan.frei).length && !plan.einstellungen.finanz)) return;
+  if (liste.some(s => s.name === name) || (!jetzt && !Object.keys(plan.frei).length && !plan.einstellungen.finanz && !plan.einstellungen.training)) return;
   liste.unshift({ name, plan: klon(plan) });
   await kvSchreib('sicherungen', liste.slice(0, 20));
 }

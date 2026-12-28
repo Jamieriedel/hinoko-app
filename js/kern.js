@@ -216,6 +216,7 @@ function route() {
   seite = ALT[seite] || seite;
   if (seite === 'vorhaben') { S.param = param || ''; if (!vorhaben().some(v => v.id === S.param)) seite = 'strategie'; }
   if (seite === 'projekt') { S.param = param || ''; if (!prVon(S.param)) seite = 'projekte'; }
+  if (['einheit', 'trplan', 'trlog', 'uebung'].includes(seite)) { S.param = param || ''; if (!trGibts(seite, S.param)) seite = 'training'; }
   const neu = SEITEN[seite] && navDa(seite) ? seite : 'uebersicht';
   if (neu !== S.seite) { S.wahlAn = false; S.wahl.clear(); }
   S.seite = neu;

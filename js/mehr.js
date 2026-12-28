@@ -27,14 +27,14 @@ function tipps(feld, html, mitte) {
   $$('g.m', feld).forEach(g => { g.onpointerenter = g.onfocus = () => zeig(g); g.onblur = () => { tipp.hidden = true; }; });
   feld.onpointerleave = () => { tipp.hidden = true; };
 }
-function verlaufsLinie(feld, punkte) {
+function verlaufsLinie(feld, punkte, { fmt = fmtZahl, titel = 'Follower im Verlauf' } = {}) {
   if (!feld || punkte.length < 2) return;
   const W = Math.max(240, feld.clientWidth), H = 170, l = 44, r = 14, o = 14, u = 28, zeit = punkte.map(p => tag(p.d).getTime()), min = Math.min(...punkte.map(p => p.n)), max = Math.max(...punkte.map(p => p.n));
   const luft = Math.max(2, (max - min) * .2), unten = Math.max(0, Math.floor(min - luft)), oben = Math.ceil(max + luft), X = t => l + (t - zeit[0]) / (zeit[zeit.length - 1] - zeit[0] || 1) * (W - l - r), Y = n => o + (1 - (n - unten) / (oben - unten)) * (H - o - u);
-  feld.innerHTML = `<svg width="${W}" height="${H}" role="group" aria-label="Follower im Verlauf">${[unten, oben].map(w => `<line x1="${l}" x2="${W}" y1="${Y(w)}" y2="${Y(w)}"/><text x="${l - 10}" y="${Y(w) + 4}" text-anchor="end">${kurzZahl(w)}</text>`).join('')}
-    <polyline points="${punkte.map((p, i) => `${X(zeit[i])},${Y(p.n)}`).join(' ')}"/>${punkte.map((p, i) => `<g class="m" data-i="${i}" tabindex="0" role="img" aria-label="${fmtKurz.format(tag(p.d))}: ${fmtZahl(p.n)}"><circle class="ziel" cx="${X(zeit[i])}" cy="${Y(p.n)}" r="18"/><circle cx="${X(zeit[i])}" cy="${Y(p.n)}" r="4.5"/></g>`).join('')}
+  feld.innerHTML = `<svg width="${W}" height="${H}" role="group" aria-label="${titel}">${[unten, oben].map(w => `<line x1="${l}" x2="${W}" y1="${Y(w)}" y2="${Y(w)}"/><text x="${l - 10}" y="${Y(w) + 4}" text-anchor="end">${kurzZahl(w)}</text>`).join('')}
+    <polyline points="${punkte.map((p, i) => `${X(zeit[i])},${Y(p.n)}`).join(' ')}"/>${punkte.map((p, i) => `<g class="m" data-i="${i}" tabindex="0" role="img" aria-label="${fmtKurz.format(tag(p.d))}: ${fmt(p.n)}"><circle class="ziel" cx="${X(zeit[i])}" cy="${Y(p.n)}" r="18"/><circle cx="${X(zeit[i])}" cy="${Y(p.n)}" r="4.5"/></g>`).join('')}
     <text x="${l}" y="${H - 6}">${fmtKurz.format(tag(punkte[0].d))}</text><text x="${W - 2}" y="${H - 6}" text-anchor="end">${fmtKurz.format(tag(punkte[punkte.length - 1].d))}</text></svg>`;
-  tipps(feld, i => `<b>${fmtZahl(punkte[i].n)}</b>${new Intl.DateTimeFormat('de-DE').format(tag(punkte[i].d))}`, i => X(zeit[i]));
+  tipps(feld, i => `<b>${fmt(punkte[i].n)}</b>${new Intl.DateTimeFormat('de-DE').format(tag(punkte[i].d))}`, i => X(zeit[i]));
 }
 
 /* ================= Instagram ================= */

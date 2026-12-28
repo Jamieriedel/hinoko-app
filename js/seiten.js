@@ -20,19 +20,20 @@ const ICON = {
   ziele: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 16a4 4 0 100-8 4 4 0 000 8zM12 12h.01',
   einstellungen: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 104 0 2 2 0 00-4 0zM6 17a2 2 0 104 0 2 2 0 00-4 0z',
   Reel: 'M4 4h16v16H4zM10 9l5 3-5 3z', Karussell: 'M4 7h12v13H4zM8 4h12v13', Bild: 'M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4', Story: 'M7 3h10v18H7z',
+  training: 'M7 8v8M4 10v4M17 8v8M20 10v4M7 12h10',
   plus: 'M12 5v14M5 12h14', links: 'M15 5l-7 7 7 7', rechts: 'M9 5l7 7-7 7', zu: 'M6 6l12 12M18 6L6 18', lupe: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4', hoch: 'M12 19V6M6 12l6-6 6 6',
 };
 const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 /* Vier Hauptseiten. Alles andere liegt eine Ebene darunter und führt mit „Zurück“ dorthin. */
 const NAV = [['uebersicht', 'Heute'], ['planung', 'Planung'], ['finanzen', 'Finanzen'], ['strategie', 'Strategie']];
-const ELTERN = { beitraege: 'planung', kalender: 'planung', raster: 'planung', buchungen: 'finanzen', plan: 'finanzen', euer: 'finanzen', verlauf: 'finanzen', ziele: 'strategie', zahlen: 'strategie', auswertung: 'strategie', check: 'strategie', grundlagen: 'strategie', vorhaben: 'strategie', projekte: 'uebersicht', projekt: 'uebersicht', einstellungen: 'uebersicht' };
+const ELTERN = { beitraege: 'planung', kalender: 'planung', raster: 'planung', buchungen: 'finanzen', plan: 'finanzen', euer: 'finanzen', verlauf: 'finanzen', ziele: 'strategie', zahlen: 'strategie', auswertung: 'strategie', check: 'strategie', grundlagen: 'strategie', vorhaben: 'strategie', projekte: 'uebersicht', projekt: 'uebersicht', training: 'uebersicht', trplaene: 'training', trplan: 'trplaene', trlog: 'training', uebung: 'training', tranalyse: 'training', einheit: 'training', einstellungen: 'uebersicht' };
 const haupt = k => ELTERN[k] ? haupt(ELTERN[k]) : k;
 const ueberfaellig = () => S.videos.filter(v => stand(v) === 'faellig').length + offeneAufgaben().filter(x => x.d && x.d < heute()).length;
 
 function renderNav() {
-  const f = ueberfaellig(), o = offeneBelege().length, hier = S.seite === 'einstellungen' ? 'einstellungen' : haupt(S.seite);
+  const f = ueberfaellig(), o = offeneBelege().length, kraft = kraftSeite(S.seite), hier = S.seite === 'einstellungen' ? 'einstellungen' : haupt(S.seite), hierM = kraft ? 'training' : hier;
   const zahl = k => k === 'planung' && f ? `<em title="überfällig">${f}</em>` : k === 'finanzen' && o ? `<em title="Rechnungen ohne Buchung">${o}</em>` : '';
-  $('#nav').innerHTML = [...NAV, ['einstellungen', 'Einstellungen']].map(([k, t]) => `<a href="#/${k}" ${hier === k ? `class="an" ${S.seite === k ? 'aria-current="page"' : ''}` : ''}>${icon(k)}<span>${t}</span>${zahl(k)}</a>`).join('');
+  $('#nav').innerHTML = [...NAV, ['training', 'Training'], ['einstellungen', 'Einstellungen']].map(([k, t]) => `<a href="#/${k}" ${hierM === k ? `class="an" ${S.seite === k ? 'aria-current="page"' : ''}` : ''}>${icon(k)}<span>${t}</span>${zahl(k)}</a>`).join('');
   $('#seiteFuss').innerHTML = `${macLink()}<span data-ab="${AB.zustand}">${abText()}</span>`;
   const l = NAV.map(([k, t]) => `<button data-akt="leiste" data-k="${k}" ${hier === k ? 'class="an" aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${zahl(k)}</button>`);
   l.splice(2, 0, `<button class="l-plus" data-akt="schnell" aria-label="Neu anlegen">${icon('plus')}</button>`);
@@ -47,6 +48,7 @@ function kopf(s) {
 function render() {
   renderNav();
   const s = SEITEN[S.seite];
+  document.body.classList.toggle('kraft', kraftSeite(S.seite)); document.body.classList.toggle('kraft-lauf', S.seite === 'einheit');
   document.title = `${s.kurz || s.titel} · hinoko`;
   $('#inhalt').className = s.eng ? 'eng' : '';
   $('#inhalt').innerHTML = kopf(s) + startHinweis() + s.render();
