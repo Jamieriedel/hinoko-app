@@ -60,22 +60,33 @@ function abAnzeigen() { const w = $('#abWarnung'); if (w) w.outerHTML = abWarnun
 window.addEventListener('pz-abgleich', abAnzeigen);
 const SCHLUESSEL = 'https://github.com/settings/personal-access-tokens/new?name=hinoko-app&description=Abgleich%20der%20hinoko-App&contents=write&expires_in=365';
 AKT.abEin = async () => {
-  const ok = await dialog(`<form method="dialog" autocomplete="off"><h2>Abgleich einrichten</h2><ol class="m-schritte">
-      <li><a class="link" href="${SCHLUESSEL}" target="_blank" rel="noopener">Schlüssel auf GitHub anlegen</a></li>
-      <li>Bei „Repository access“ nur <b>hinoko-daten</b> wählen, bei „Permissions“ <b>Contents: Read and write</b>.</li>
-      <li>Schlüssel kopieren und hier einsetzen.</li></ol>
-    <label class="m-feld">Privates Repository<input type="text" id="aR" value="${esc(AB.cfg?.repo || 'Jamieriedel/hinoko-daten')}" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+  const neu = !AB.cfg, einf = !!navigator.clipboard?.readText;
+  const ok = await dialog(`<form method="dialog" autocomplete="off"><h2>${neu ? 'Dieses Gerät verbinden' : 'Neuer Schlüssel'}</h2>
+    ${neu ? `<p><b>Läuft hinoko schon auf einem anderen Gerät?</b> Dort: Einstellungen, <b>Weiteres Gerät verbinden</b>, Schlüssel kopieren. Dann hier einsetzen.</p>` : ''}
     <label class="m-feld">Zugangsschlüssel<input type="password" id="aT" placeholder="github_pat_…" autocomplete="off" required></label>
+    ${einf ? '<div class="reihe ab-e"><button type="button" class="knopf leise" data-akt="abEinsetzen">Einsetzen</button></div>' : ''}
+    <details class="klapp" ${neu ? '' : 'open'}><summary>Ich brauche einen neuen Schlüssel</summary><ol class="m-schritte">
+      <li><a class="link" href="${SCHLUESSEL}" target="_blank" rel="noopener">Schlüssel auf GitHub anlegen</a></li>
+      <li>Bei „Repository access“ <b>hinoko-daten</b> wählen, bei „Permissions“ <b>Contents: Read and write</b>. Für Aufträge an Claude auch <b>Issues: Read and write</b>.</li>
+      <li>Schlüssel kopieren und oben einsetzen.</li></ol>
+      <label class="m-feld">Privates Repository<input type="text" id="aR" value="${esc(AB.cfg?.repo || 'Jamieriedel/hinoko-daten')}" autocapitalize="off" autocorrect="off" spellcheck="false" required></label></details>
     <p class="ruhig">Der Schlüssel bleibt auf diesem Gerät und geht nur an GitHub.</p>
     <div class="reihe ende"><button class="knopf leise" value="" formnovalidate>Abbrechen</button><button class="knopf" value="ja">Verbinden</button></div></form>`);
   const r = $('#aR')?.value, t = $('#aT')?.value; $('#dlg').innerHTML = '';
   if (ok !== 'ja') return;
   toast('Verbinde …');
-  let text = 'Verbunden. Deine Daten sind da.';
+  let text = 'Verbunden. Projekte, Aufgaben und Finanzen sind da.';
   try { await verbinde(r, t); } catch (e) { text = e.message; }
   await neuLaden(); if (text.startsWith('Verbunden') && S.seite === 'einstellungen') location.hash = '#/uebersicht'; else render();
   toast(text);
 };
+AKT.abEinsetzen = async () => { try { const t = (await navigator.clipboard.readText()).trim(); if (/^(github_pat_|gh[a-z]_)\w+$/.test(t)) $('#aT').value = t; else toast('In der Zwischenablage liegt kein Schlüssel. Kopier ihn am anderen Gerät noch einmal.'); } catch { $('#aT')?.focus(); toast('Setz ihn von Hand ein: ins Feld klicken und einfügen.'); } };
+/* Zweites Gerät: Der Schlüssel wandert über Apples gemeinsame Zwischenablage, nie über einen Link oder ins Netz */
+AKT.abTeilen = () => dialog(`<form method="dialog"><h2>Weiteres Gerät verbinden</h2><ol class="m-schritte">
+    <li><button type="button" class="knopf" data-akt="abKopier">Schlüssel kopieren</button></li>
+    <li>Am anderen Gerät hinoko öffnen und auf <b>Abgleich einrichten</b> gehen.</li><li><b>Einsetzen</b>, dann <b>Verbinden</b>.</li></ol>
+    <p class="ruhig">iPhone und Mac teilen sich die Zwischenablage, wenn beide mit demselben Apple-Account angemeldet, in der Nähe und WLAN und Bluetooth an sind. Mach es gleich, nach kurzer Zeit verfällt sie. Schick den Schlüssel nicht per Nachricht.</p><div class="reihe ende"><button class="knopf leise" value="">Schließen</button></div></form>`);
+AKT.abKopier = async z => { try { await navigator.clipboard.writeText(AB.cfg.token); z.textContent = 'Kopiert'; toast('Jetzt am anderen Gerät einsetzen.'); } catch { toast('Kopieren hat nicht geklappt.'); } };
 AKT.abJetzt = async () => { await allesGespeichert(); await gleicheAb(true); toast(AB.zustand === 'gut' ? 'Alles abgeglichen.' : AB.text); };
 AKT.abAus = async () => { if (await frage('Verbindung trennen?', 'Deine Daten bleiben auf diesem Gerät und im Repository. Der Schlüssel wird hier gelöscht.', 'Trennen')) { await trenne(); render(); } };
 /* Instagram: Den Schlüssel erzeugt nur Jamie selbst, er landet als Geheimnis im privaten Repository und nie in der App. */
@@ -138,7 +149,7 @@ SEITEN.einstellungen = {
     return `<div class="sh"><div class="sh-unten gleich">
       <section class="sh-karte"><h2>Abgleich</h2>${AB.cfg
         ? `<p class="m-zustand"><i data-ab="${AB.zustand}">${abText()}</i></p><p class="ruhig">${esc(AB.cfg.repo)}. Videos bleiben auf dem Gerät, auf dem du sie hinzugefügt hast.</p><p class="m-fehler" id="abFehler" ${['fehler', 'offline'].includes(AB.zustand) ? '' : 'hidden'}>${esc(AB.text)}</p>
-          <div class="reihe"><button class="knopf" data-akt="abJetzt">Jetzt abgleichen</button><button class="knopf leise" data-akt="abEin">Neuer Schlüssel</button><button class="link" data-akt="abAus">Trennen</button></div>`
+          <div class="reihe"><button class="knopf" data-akt="abJetzt">Jetzt abgleichen</button><button class="knopf leise" data-akt="abTeilen">Weiteres Gerät verbinden</button><button class="link" data-akt="abEin">Neuer Schlüssel</button><button class="link" data-akt="abAus">Trennen</button></div>`
         : `<p>Verbinde die App mit deinem privaten GitHub-Repository. Dann siehst du auf iPhone und Mac denselben Stand.</p><div class="reihe"><button class="knopf" data-akt="abEin">Abgleich einrichten</button></div>`}</section>
       <section class="sh-karte"><h2>Automatisch</h2><ul class="auto">
           <li class="${S.shop ? 'da' : ''}"><div><b>Shopify</b><span>${S.shop ? `Stand ${fmtVoll(S.shop.stand)}. Neu jeden Montagmorgen` : AB.cfg ? 'Noch keine Zahlen im Repository' : 'Erscheint, sobald der Abgleich eingerichtet ist'}</span></div></li>
@@ -174,9 +185,9 @@ AKT.installieren = async () => { const p = MI.prompt; MI.prompt = null; if (p) a
 /* Hinweis, solange noch keine Daten da sind */
 function startHinweis() {
   if (AB.cfg) return abWarnung();
-  if (S.shop || !['uebersicht', 'strategie'].includes(S.seite)) return '';
+  if (S.shop || !['uebersicht', 'strategie', 'projekte', 'finanzen'].includes(S.seite)) return '';
   if (istIos() && !istApp()) return `<section class="m-start"><div><b>Zuerst auf den Homebildschirm</b>${installText()}</div></section>`;
-  return '<section class="m-start"><div><b>Noch keine Daten auf diesem Gerät</b><p>Verbinde die App mit deinem privaten Repository, dann erscheinen Strategie, Finanzen und Zahlen.</p></div><button class="knopf" data-akt="abEin">Abgleich einrichten</button></section>';
+  return '<section class="m-start"><div><b>Dieses Gerät ist noch nicht verbunden</b><p>Danach sind deine Projekte, Agenten, Aufgaben und Finanzen auch hier.</p></div><button class="knopf" data-akt="abEin">Abgleich einrichten</button></section>';
 }
 
 EIN.einstZeit = z => { S.einstellungen.zeit = z.value || '18:00'; speichereEinstellungen(); toast('Gespeichert.'); };

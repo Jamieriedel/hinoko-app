@@ -50,13 +50,17 @@ function shopBuchungen() {
   return [...z.map(x => ({ id: x.id, d: x.d, t: x.b < 0 ? `Erstattung ${x.n}` : `Bestellung ${x.n}`, b: x.b, art: 'ein', shop: true, weg: x.w === 'paypal' ? 'PayPal' : x.w === 'shopify_payments' ? 'Shopify Payments' : x.w })),
     ...Object.entries(geb).map(([m, g]) => ({ id: 'g' + m, d: g.d, t: 'Gebühren Shopify Payments', k: 'Zahlungsgebühren', b: cent(g.b), art: 'aus', shop: true }))];
 }
-function buchungen() {
+/* Gehört eine Buchung zu einem anderen Projekt, steht dessen Kennung in pj. Ohne pj zählt sie zu hinoko. */
+function alleBuchungen() {
   const e = fiEigen(), weg = new Set(e.weg), alle = [];
   for (const x of [...S.finanzen.ausgaben, ...e.ausgaben, ...fiDauer()]) if (!weg.has(x.id)) alle.push({ ...x, art: 'aus' });
   for (const x of [...S.finanzen.einnahmen, ...e.einnahmen]) if (!weg.has(x.id)) alle.push({ ...x, art: 'ein' });
   for (const x of alle) x.beleg = e.belege[x.id] || x.beleg || '';
   return [...alle, ...shopBuchungen()].sort((a, b) => b.d.localeCompare(a.d) || b.id.localeCompare(a.id));
 }
+const buchungen = () => alleBuchungen().filter(x => !x.pj);   // nur hinoko: Grundlage für Finanzplan, Ziele und EÜR
+const prBuchungen = id => id === 'hinoko' ? buchungen() : alleBuchungen().filter(x => x.pj === id);
+const pjName = id => projekte().find(p => p.id === id)?.t || 'Früheres Projekt';
 const fiListe = art => buchungen().filter(x => x.art === (art === 'ausgaben' ? 'aus' : 'ein') && !x.shop);
 const brauchtBeleg = x => x.art === 'aus' && !x.shop && !x.beleg;
 const buName = x => [x.l, x.t].filter(Boolean).join(' · ');
@@ -64,9 +68,9 @@ const jahre = () => [...new Set([...buchungen().map(x => x.d.slice(0, 4)), heute
 
 /* ---------- Rechnungen ---------- */
 
-const offeneBelege = () => { const zu = new Set(buchungen().map(x => x.beleg).filter(Boolean)); return (S.belege || []).filter(b => !zu.has(b.p)); };
+const offeneBelege = () => { const zu = new Set(alleBuchungen().map(x => x.beleg).filter(Boolean)); return (S.belege || []).filter(b => !zu.has(b.p)); };
 /* Passt eine Rechnung zu einer Buchung ohne Beleg? Der Betrag muss stimmen, das Datum darf 45 Tage abweichen. */
-function passend(b, liste = buchungen().filter(brauchtBeleg)) {
+function passend(b, liste = alleBuchungen().filter(brauchtBeleg)) {
   const e = b.erk || {}; if (!e.b) return null;
   const nah = x => e.d ? Math.abs((tag(x.d) - tag(e.d)) / 864e5) : 20, gleich = x => e.l && buName(x).toLowerCase().includes(e.l.toLowerCase().split(/\s/)[0]);
   return liste.filter(x => Math.abs(x.b - e.b) < .011 && nah(x) <= 45).sort((x, y) => (gleich(y) ? 60 : 0) - (gleich(x) ? 60 : 0) + nah(x) - nah(y))[0] || null;
@@ -75,7 +79,7 @@ const belegName = b => b.erk?.l || b.name.replace(/\.[^.]+$/, '');
 const belegText = b => [b.erk?.b ? eur2(b.erk.b) : 'Betrag nicht erkannt', b.erk?.d ? fmtVoll(b.erk.d) : ''].filter(Boolean).join(' · ');
 function belegEingang() {
   const l = offeneBelege(); if (!l.length) return '';
-  const frei = buchungen().filter(brauchtBeleg), treffer = l.map(b => { const x = passend(b, frei); if (x) frei.splice(frei.indexOf(x), 1); return x; }), n = treffer.filter(Boolean).length;
+  const frei = alleBuchungen().filter(brauchtBeleg), treffer = l.map(b => { const x = passend(b, frei); if (x) frei.splice(frei.indexOf(x), 1); return x; }), n = treffer.filter(Boolean).length;
   return `<section class="sh-karte"><div class="sh-reihe"><h2>Rechnungen zuordnen</h2><span class="luft"></span>${n > 1 ? `<button class="knopf klein" data-akt="belegeAlle">${n} passende zuordnen</button>` : ''}</div>
     <ul class="bel">${l.map((b, i) => { const x = treffer[i]; return `<li><button class="bild ${vorschau(b.p) ? '' : 'ohne'}" ${bg(b.p)} data-akt="belegAuf" data-p="${esc(b.p)}" aria-label="Rechnung ansehen">${vorschau(b.p) ? '' : icon('euer')}</button>
       <div><b>${esc(belegName(b))}</b><span>${esc(belegText(b))}</span>${x ? `<small>Passt zu ${esc(buName(x))}, ${fmtVoll(x.d)}</small>` : ''}</div>
@@ -83,13 +87,13 @@ function belegEingang() {
 }
 const belegSetzen = (id, p) => { const e = fiEigen(); if (p) e.belege[id] = p; else delete e.belege[id]; };
 AKT.belegZu = z => { belegSetzen(z.dataset.id, z.dataset.p); fiSpeichern('Rechnung zugeordnet.'); };
-AKT.belegeAlle = () => { const frei = buchungen().filter(brauchtBeleg); let n = 0; for (const b of offeneBelege()) { const x = passend(b, frei); if (x) { frei.splice(frei.indexOf(x), 1); belegSetzen(x.id, b.p); n++; } } fiSpeichern(`${mehrzahl(n, 'Rechnung', 'Rechnungen')} zugeordnet.`); };
-AKT.belegNeu = z => { const b = S.belege.find(y => y.p === z.dataset.p), e = b?.erk || {}; fiForm(true, null, { b: e.b, d: e.d, t: belegName(b || { name: '' }), beleg: z.dataset.p }); };
+AKT.belegeAlle = () => { const frei = alleBuchungen().filter(brauchtBeleg); let n = 0; for (const b of offeneBelege()) { const x = passend(b, frei); if (x) { frei.splice(frei.indexOf(x), 1); belegSetzen(x.id, b.p); n++; } } fiSpeichern(`${mehrzahl(n, 'Rechnung', 'Rechnungen')} zugeordnet.`); };
+AKT.belegNeu = z => { const b = S.belege.find(y => y.p === z.dataset.p), e = b?.erk || {}; fiForm(true, null, { b: e.b, d: e.d, t: belegName(b || { name: '' }), beleg: z.dataset.p, pj: hierPj() }); };
 AKT.belegWahl = async z => {
   const b = S.belege.find(y => y.p === z.dataset.p); if (!b) return;
-  const e = b.erk || {}, l = buchungen().filter(brauchtBeleg).sort((x, y) => (e.b ? Math.abs(x.b - e.b) - Math.abs(y.b - e.b) : 0) || y.d.localeCompare(x.d)).slice(0, 40);
+  const e = b.erk || {}, l = alleBuchungen().filter(brauchtBeleg).sort((x, y) => (e.b ? Math.abs(x.b - e.b) - Math.abs(y.b - e.b) : 0) || y.d.localeCompare(x.d)).slice(0, 40);
   const w = await dialog(`<form method="dialog"><h2>${esc(belegName(b))}</h2><p>${esc(belegText(b))}</p><div class="m-wahl"><button value="_neu"><span><b>Neue Ausgabe anlegen</b><small>Mit den Werten aus der Rechnung</small></span></button>
-    ${l.map(x => `<button value="${esc(x.id)}"><span style="flex:1"><b>${esc(buName(x))}</b><small>${fmtVoll(x.d)}</small></span><b>${eur2(x.b)}</b></button>`).join('')}</div><div class="reihe ende"><button class="knopf rot" value="_weg">Rechnung löschen</button><button class="knopf leise" value="">Abbrechen</button></div></form>`, 'breit');
+    ${l.map(x => `<button value="${esc(x.id)}"><span style="flex:1"><b>${esc(buName(x))}</b><small>${fmtVoll(x.d)}${x.pj ? ` · ${esc(pjName(x.pj))}` : ''}</small></span><b>${eur2(x.b)}</b></button>`).join('')}</div><div class="reihe ende"><button class="knopf rot" value="_weg">Rechnung löschen</button><button class="knopf leise" value="">Abbrechen</button></div></form>`, 'breit');
   if (w === '_neu') return AKT.belegNeu(z);
   if (w === '_weg') { await allesGespeichert(); await dateiEntfernen(b.p); await neuLaden(); bleib(); return toast('Rechnung gelöscht.'); }
   if (w) AKT.belegZu({ dataset: { id: w, p: b.p } });
@@ -119,7 +123,7 @@ async function belegeAufnehmen(dateien) {
   if (fehler) toast(fehler);
   if (neu.length === 1) {
     const b = S.belege.find(x => x.p === neu[0]), x = b && passend(b);
-    if (S.seite === 'buchungen' || S.seite === 'finanzen') bleib(); else location.hash = '#/finanzen';
+    if (S.seite === 'buchungen' || S.seite === 'finanzen' || hierPj()) bleib(); else location.hash = '#/finanzen';
     if (!x) { if (!b?.erk?.b) toast('Den Betrag konnte ich nicht sicher lesen, trag ihn kurz ein.'); return AKT.belegNeu({ dataset: { p: neu[0] } }); }
     if (await frage('Passt das zusammen?', `Die Rechnung über ${eur2(b.erk.b)} gehört wohl zu ${esc(buName(x))} vom ${fmtVoll(x.d)}.`, 'Zuordnen', '')) return AKT.belegZu({ dataset: { id: x.id, p: neu[0] } });
     return;
@@ -176,18 +180,21 @@ const fiSpeichern = t => { speichereEinstellungen(); bleib(); toast(t); };
 
 /* ---------- Eintragen und ändern ---------- */
 
+/* Auf der Seite eines Projekts landet Neues gleich dort */
+const hierPj = () => S.seite === 'projekt' && S.param !== 'hinoko' ? S.param : '';
 async function fiForm(aus, x, vor = {}) {
-  const v = x || vor, namen = [...new Set(buchungen().filter(y => y.art === (aus ? 'aus' : 'ein') && !y.shop).map(y => y.t))].slice(0, 80), offen = aus && !v.beleg ? offeneBelege() : [], tief = !!(x && (x.g || x.nd || x.ant < 100));
-  const kat = v.k || (vor.t && kategorieVon(vor.t)) || (vor.beleg ? 'Sonstiges' : 'Wareneinkauf Kaffee');
+  const v = x || vor, namen = [...new Set(alleBuchungen().filter(y => y.art === (aus ? 'aus' : 'ein') && !y.shop).map(y => y.t))].slice(0, 80), offen = aus && !v.beleg ? offeneBelege() : [], tief = !!(x && (x.g || x.nd || x.ant < 100)), pj = v.pj || '', pjs = projekte().filter(p => prArt(p) === 'aktiv' || p.id === pj);
+  const kat = v.k || (vor.t && kategorieVon(vor.t)) || (vor.beleg || pj ? 'Sonstiges' : 'Wareneinkauf Kaffee');
   const ok = await dialog(`<form method="dialog"><h2>${x ? `${aus ? 'Ausgabe' : 'Einnahme'} ändern` : aus ? 'Neue Ausgabe' : 'Neue Einnahme'}</h2>
     <label class="m-feld gross">Betrag in Euro<input type="text" id="fB" inputmode="decimal" value="${v.b ? komma(v.b, 2) : ''}" placeholder="0,00" autocomplete="off" required></label>
-    <label class="m-feld">Wofür<input type="text" id="fT" maxlength="80" list="fL" data-ein="fiName" value="${esc(v.t || '')}" placeholder="${aus ? 'z. B. DHL Porto' : 'z. B. Barverkauf Markt'}" autocomplete="off" required></label><datalist id="fL">${namen.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <label class="m-feld">Wofür<input type="text" id="fT" maxlength="80" list="fL" data-ein="fiName" value="${esc(v.t || '')}" placeholder="${pj ? (aus ? 'z. B. Hosting' : 'z. B. Honorar') : aus ? 'z. B. DHL Porto' : 'z. B. Barverkauf Markt'}" autocomplete="off" required></label><datalist id="fL">${namen.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div class="m-zwei"><label class="m-feld">Bezahlt am<input type="date" id="fD" value="${v.d || heute()}" max="${heute()}" required></label>
     ${aus ? `<label class="m-feld">Kategorie<select id="fK">${kategorien().map(k => `<option ${k === kat ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></label>` : ''}</div>
+    ${pjs.length ? `<label class="m-feld">Projekt<select id="fP" data-wechsel="fiProjekt"><option value="">hinoko</option>${pjs.map(p => `<option value="${esc(p.id)}" ${p.id === pj ? 'selected' : ''}>${esc(p.t)}</option>`).join('')}</select></label>` : ''}
     ${aus ? `${x ? '' : `<label class="m-feld">Wiederholung<select id="fR">${RHYTHMUS.map(([n, t]) => `<option value="${n}">${t}</option>`).join('')}</select></label>`}
       ${v.beleg ? `<div class="m-feld">Rechnung<div class="reihe"><button type="button" class="knopf klein leise" data-akt="belegTeilen" data-p="${esc(v.beleg)}">${teiltDateien() ? 'Teilen' : 'Sichern'}</button><label class="schalter"><input type="checkbox" id="fL0">Zuordnung lösen</label></div></div>`
         : `${offen.length ? `<label class="m-feld">Rechnung aus dem Eingang<select id="fO"><option value="">Keine</option>${offen.map(b => `<option value="${esc(b.p)}">${esc(belegName(b))}, ${esc(belegText(b))}</option>`).join('')}</select></label>` : ''}<label class="m-feld">Rechnung oder Foto<input type="file" id="fF" accept="application/pdf,image/*"></label>`}
-      <details class="klapp" ${tief ? 'open' : ''}><summary>Für die Steuer</summary>
+      <details class="klapp" id="fS" ${tief ? 'open' : ''} ${pj ? 'hidden' : ''}><summary>Für die Steuer</summary>
         <div class="m-zwei"><label class="m-feld">Anteil hinoko in %<input type="number" id="fA" min="1" max="100" step="1" inputmode="numeric" value="${v.ant ?? 100}"></label>
         <label class="m-feld">Abschreiben über<select id="fN">${[['', 'Nicht abschreiben'], ['1', '1 Jahr (Computer, Software)'], ...[3, 5, 7, 8, 10, 13].map(n => [String(n), `${n} Jahre`])].map(([w, t]) => `<option value="${w}" ${String(v.nd || '') === w ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
         <label class="m-feld">Zeile in der EÜR<select id="fG"><option value="">Wie Kategorie</option>${Object.entries(EUER).filter(([k]) => k !== 'afa').map(([k, [t]]) => `<option value="${k}" ${v.g === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></details>` : ''}
@@ -197,6 +204,7 @@ async function fiForm(aus, x, vor = {}) {
   if (!(b > 0)) return toast('Der Betrag war nicht lesbar. Nichts gespeichert.');
   const neu = { id: neueId(), d: f('fD').value || heute(), t, b }, e = fiEigen(), art = aus ? 'ausgaben' : 'einnahmen', r = Number(f('fR')?.value) || 0, datei = f('fF')?.files[0];
   if (x?.l) neu.l = x.l;
+  if (f('fP')?.value) neu.pj = f('fP').value; else if (!f('fP') && pj) neu.pj = pj;
   let beleg = f('fL0')?.checked ? '' : v.beleg || f('fO')?.value || '';
   if (aus) {
     neu.k = f('fK').value;
@@ -214,14 +222,15 @@ async function fiForm(aus, x, vor = {}) {
 const NAMEN = [[/kaffee|bohnen|röst/i, 'Wareneinkauf Kaffee'], [/dhl|deutsche post|porto|hermes|dpd/i, 'Porto'], [/flyeralarm|etikett|label|druck/i, 'Druck & Etiketten'], [/karton|verpackung|packpapier/i, 'Verpackung'], [/shopify|openai|chatgpt|anthropic|claude|canva|higgsfield|adobe|google|microsoft|app/i, 'Software & Abos'], [/paypal|gebühr/i, 'Zahlungsgebühren'], [/instagram|meta|anzeige|werbung/i, 'Werbung'], [/recht|lucid|dpma|zentrale stelle/i, 'Recht & Compliance'], [/telekom|vodafone|o2|internet/i, 'Telefon & Internet']];
 function kategorieVon(t) {
   const s = t.trim().toLowerCase(); if (!s) return '';
-  const alt = buchungen().find(x => x.art === 'aus' && !x.shop && (x.t.toLowerCase() === s || (x.l && s.includes(x.l.toLowerCase()))));
+  const alt = alleBuchungen().find(x => x.art === 'aus' && !x.shop && (x.t.toLowerCase() === s || (x.l && s.includes(x.l.toLowerCase()))));
   return alt?.k || NAMEN.find(([r]) => r.test(t))?.[1] || '';
 }
 EIN.fiName = z => { const k = kategorieVon(z.value); if (k && $('#fK')) $('#fK').value = k; };
-AKT.fiNeu = () => fiForm(true);
-AKT.fiNeuEin = () => fiForm(false);
+EIN.fiProjekt = z => { const s = $('#fS'); if (s) s.hidden = !!z.value; };
+AKT.fiNeu = () => fiForm(true, null, { pj: hierPj() });
+AKT.fiNeuEin = () => fiForm(false, null, { pj: hierPj() });
 AKT.fiAendern = async z => {
-  const x = buchungen().find(y => y.id === z.dataset.id), e = fiEigen(); if (!x || x.shop) return;
+  const x = alleBuchungen().find(y => y.id === z.dataset.id), e = fiEigen(); if (!x || x.shop) return;
   if (x.dauer) {
     const w = await dialog(`<form method="dialog"><h2>${esc(x.t)}</h2><p>${eur2(x.b)}, ${(RHYTHMUS.find(r => r[0] === (x.r || 1)) || RHYTHMUS[1])[1].toLowerCase()}.</p><div class="m-wahl">${x.beleg ? '<button value="beleg"><span><b>Rechnung ansehen</b></span></button>' : '<button value="datei"><span><b>Rechnung hinzufügen</b><small>Für diese Buchung</small></span></button>'}<button value="einer"><span><b>Nur ${mLang(x.d.slice(0, 7))} entfernen</b><small>Die anderen bleiben</small></span></button><button value="ende"><span><b>Ab ${mLang(x.d.slice(0, 7))} beenden</b><small>Frühere Buchungen bleiben</small></span></button></div><div class="reihe ende"><button class="knopf leise" value="">Abbrechen</button></div></form>`);
     if (w === 'beleg') return AKT.belegAuf({ dataset: { p: x.beleg } });

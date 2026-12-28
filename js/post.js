@@ -9,7 +9,8 @@ const poMarke = /<!-- zentrale:([\w-]+) -->/;
 const poText = t => String(t || '').replace(/<!--[\s\S]*?-->/g, '').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1: $2').replace(/^#+\s*/gm, '').replace(/\*\*|`/g, '').trim();
 const poHtml = t => esc(poText(t)).replace(/https:\/\/[^\s<]+[^\s<.,;:)]/g, u => `<a href="${u}" target="_blank" rel="noopener">${/\/pull\/\d+$/.test(u) ? 'Änderung ansehen' : u.replace(/^https:\/\/(www\.)?/, '').slice(0, 42)}</a>`).replace(/\n/g, '<br>');
 /* Neueste zuerst. neu = Antwort, die auf diesem Gerät noch nicht gelesen wurde */
-const poListe = id => PO.l.filter(x => !id || x.p === id).map(x => ({ ...x, neu: x.antworten.some(a => a.z > (PO.gelesen?.[x.p] || 0)) }));
+const poListe = id => PO.l.filter(x => !id || x.p === id).map(x => ({ ...x, neu: x.antworten.some(a => a.z > poBis(x.p)) }));
+const poBis = id => Math.max(PO.gelesen?.[id] || 0, S.einstellungen.gelesen?.[id] || 0);   // gelesen auf einem Gerät heißt gelesen auf allen
 const poNeu = id => poListe(id).some(x => x.neu);
 const poWartet = id => PO.l.some(x => x.p === id && x.offen && !x.antworten.length && Date.now() - x.z < 6 * 36e5);
 
@@ -29,7 +30,7 @@ async function poHolen(jetzt) {
 }
 const poMerken = () => kvSchreib('post', { l: PO.l, gelesen: PO.gelesen || {} });
 setInterval(() => { if (!document.hidden && ['uebersicht', 'projekt'].includes(S.seite)) poHolen(); }, 60000);
-function poGelesen(id) { const z = Math.max(0, ...PO.l.filter(x => x.p === id).flatMap(x => x.antworten.map(a => a.z))); if (z > (PO.gelesen?.[id] || 0)) { (PO.gelesen ??= {})[id] = z; poMerken(); } }
+function poGelesen(id) { const z = Math.max(0, ...PO.l.filter(x => x.p === id).flatMap(x => x.antworten.map(a => a.z))); if (z > poBis(id)) { (S.einstellungen.gelesen ??= {})[id] = z; speichereEinstellungen(); } }
 
 /* Gespräch auf der Projektseite, das Neueste steht unten */
 function poFaden(p) {

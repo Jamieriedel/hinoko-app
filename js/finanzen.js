@@ -31,16 +31,17 @@ SEITEN.finanzen = {
   eng: true, titel: 'Finanzen',
   render() {
     const alle = buchungen(), j = alle.length && !alle.some(x => x.d.startsWith(heute().slice(0, 4))) ? alle[0].d.slice(0, 4) : heute().slice(0, 4), l = alle.filter(x => x.d.startsWith(j)), s = a => l.filter(x => x.art === a).reduce((n, x) => n + wert(x), 0);
+    const andere = projekte().map(p => [p, prSumme(p.id)]).filter(([p, g]) => prArt(p) === 'aktiv' || g.l.length), pro = andere.length ? block('Andere Projekte', andere.sort((a, b) => b[1].l.length - a[1].l.length).map(([p, g]) => wegZeile({ ziel: '#/projekt/' + p.id, t: p.t, u: g.l.length ? `${eur2(g.ein)} rein, ${eur2(g.aus)} raus` : 'Noch nichts gebucht', w: g.l.length ? plusMinus(g.erg) : '' })).join('')) : '';
     const knoepfe = `${belegFeld()}<div class="re-hand"><button class="link" data-akt="fiNeu">Ausgabe von Hand eintragen</button></div>`;
-    if (!alle.length) return `<p class="lead">Trag deine erste Ausgabe ein oder lies eine Rechnung ein.</p>${knoepfe}`;
+    if (!alle.length) return `<p class="lead">Trag deine erste Ausgabe ein oder lies eine Rechnung ein.</p>${knoepfe}${pro}`;
     const letzte = fiListe('ausgaben')[0]?.d, alt = letzte && abstand(letzte) < -40, ohne = l.filter(brauchtBeleg).length, offen = offeneBelege().length, pj = planJahr(), pl = planVon(pj), pr = euerPruefung(euJahr()).length, e = cent(s('ein') - s('aus'));
-    return `<section class="held hz"><span class="sh-label">Ergebnis ${j}</span><strong>${plusMinus(e)}</strong><div class="hz-zwei"><span>Eingenommen <b>${eur(s('ein'))}</b></span><span>Ausgegeben <b>${eur(s('aus'))}</b></span></div>${alt ? `<p>Zu gut gerechnet: Seit dem ${fmtVoll(letzte)} ist keine Ausgabe erfasst.</p>` : ''}</section>
-      ${knoepfe}
-      ${block('Zuletzt', alle.slice(0, 4).map(x => `<li class="r">${x.shop ? `<span class="r-t"><b>${esc(buName(x))}</b><small>${wannKurz(x.d)}</small></span>` : `<button class="r-t" data-akt="fiAendern" data-id="${x.id}"><b>${esc(buName(x))}</b><small>${wannKurz(x.d)}</small></button>`}<span class="r-w ${x.art === 'ein' ? 'gut' : ''}">${x.art === 'ein' ? '+' : '−'}${eur2(Math.abs(wert(x)))}</span></li>`).join(''))}
-      ${block('', wegZeile({ ziel: '#/buchungen', t: 'Buchungen und Rechnungen', u: offen ? `${mehrzahl(offen, 'Rechnung', 'Rechnungen')} zuordnen` : ohne ? `${ohne} ohne Rechnung in ${j}` : 'Alles belegt', heiss: !!offen })
+    return `<div class="h2 fi-s"><div class="h-z"><section class="held hz"><span class="sh-label">${andere.length ? 'hinoko, Ergebnis' : 'Ergebnis'} ${j}</span><strong>${plusMinus(e)}</strong><div class="hz-zwei"><span>Eingenommen <b>${eur(s('ein'))}</b></span><span>Ausgegeben <b>${eur(s('aus'))}</b></span></div>${alt ? `<p>Zu gut gerechnet: Seit dem ${fmtVoll(letzte)} ist keine Ausgabe erfasst.</p>` : ''}</section>
+      ${knoepfe}</div>
+      <div class="h-p">${block('Zuletzt', alle.slice(0, 4).map(x => `<li class="r">${x.shop ? `<span class="r-t"><b>${esc(buName(x))}</b><small>${wannKurz(x.d)}</small></span>` : `<button class="r-t" data-akt="fiAendern" data-id="${x.id}"><b>${esc(buName(x))}</b><small>${wannKurz(x.d)}</small></button>`}<span class="r-w ${x.art === 'ein' ? 'gut' : ''}">${x.art === 'ein' ? '+' : '−'}${eur2(Math.abs(wert(x)))}</span></li>`).join(''))}</div>
+      <div class="h-s">${block('', wegZeile({ ziel: '#/buchungen', t: 'Buchungen und Rechnungen', u: offen ? `${mehrzahl(offen, 'Rechnung', 'Rechnungen')} zuordnen` : ohne ? `${ohne} ohne Rechnung in ${j}` : 'Alles belegt', heiss: !!offen })
         + wegZeile({ ziel: '#/plan', t: 'Finanzplan', u: pl ? `${pj}: ${plusMinus(planRechnen(pj).ergebnis)} geplant` : `Noch keiner für ${pj}` })
         + wegZeile({ ziel: '#/euer', t: 'Steuer und EÜR', u: pr ? `${euJahr()}: ${mehrzahl(pr, 'Punkt', 'Punkte')} zu klären` : `${euJahr()}: vollständig` })
-        + wegZeile({ ziel: '#/verlauf', t: 'Verlauf und Kosten' }))}`;
+        + wegZeile({ ziel: '#/verlauf', t: 'Verlauf und Kosten' }))}</div>${pro ? `<div class="h-u">${pro}</div>` : ''}</div>`;
   },
 };
 

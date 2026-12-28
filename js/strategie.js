@@ -15,14 +15,15 @@ SEITEN.strategie = {
   render() {
     const ziel = stEigen().ziel ?? S.strategie?.ziel ?? '', f = fokus(), sp = vorhaben().filter(x => x.s === 'spaeter'), fertig = vorhaben().filter(x => x.s === 'fertig'), bis = f.map(x => x.bis).filter(Boolean).sort()[0], faellig = checkFaellig(), z = navDa('ziele') ? ziListe() : [];
     const letzter = stEigen().checks.filter(x => x.fertig).map(x => x.id).sort().pop(), m = S.shop && shopMonate().pop();
-    return `<section class="held hz"><button class="hz-t" data-akt="stZiel"><span class="sh-label">Dein Ziel</span><h2>${ziel ? esc(ziel) : 'Wohin soll hinoko dich bringen?'}</h2></button>${weg()}</section>
+    return `<div class="h2"><div class="h-z"><section class="held hz"><button class="hz-t" data-akt="stZiel"><span class="sh-label">Dein Ziel</span><h2>${ziel ? esc(ziel) : 'Wohin soll hinoko dich bringen?'}</h2></button>${weg()}</section>
       ${block(`Fokus${bis ? ` bis ${qText(bis)}` : ''}`, f.map(vhZeile).join('') || '<li class="r-leer">Such dir höchstens drei Vorhaben aus. Alles andere wartet.</li>', '<button class="sh-link" data-akt="vhNeu">Neu</button>')}
       ${sp.length ? `<details class="klapp"><summary>Später (${sp.length})</summary><ul class="rl">${sp.map(vhZeile).join('')}</ul></details>` : ''}
       ${fertig.length ? `<details class="klapp"><summary>Geschafft (${fertig.length})</summary><ul class="rl">${fertig.map(vhZeile).join('')}</ul></details>` : ''}
-      ${block('Überblick', wegZeile({ ziel: '#/check', t: 'Monatscheck', u: faellig ? `${mLang(faellig)} ist fällig` : letzter ? `Zuletzt ${mLang(letzter)}` : 'Einmal im Monat, etwa 10 Minuten', heiss: !!faellig })
+</div>
+      <div class="h-p">${block('Überblick', wegZeile({ ziel: '#/check', t: 'Monatscheck', u: faellig ? `${mLang(faellig)} ist fällig` : letzter ? `Zuletzt ${mLang(letzter)}` : 'Einmal im Monat, etwa 10 Minuten', heiss: !!faellig })
         + (z.length ? wegZeile({ ziel: '#/ziele', t: 'Messbare Ziele', w: `${z.filter(x => (x.ist || 0) >= x.soll).length} von ${z.length}` }) : '')
         + (m ? wegZeile({ ziel: '#/zahlen', t: 'Shop', w: `${eur(m.umsatz || 0)}`, u: mLang(m.m) }) : '') + wegZeile({ ziel: '#/auswertung', t: 'Instagram', w: folgerListe().length ? `${fmtZahl(folgerListe().pop().n)} Follower` : '' })
-        + wegZeile({ ziel: '#/grundlagen', t: 'Geschäftsmodell', u: 'Für wen, womit, wovon' }))}`;
+        + wegZeile({ ziel: '#/grundlagen', t: 'Geschäftsmodell', u: 'Für wen, womit, wovon' }))}</div></div>`;
   },
 };
 AKT.stZiel = async () => {

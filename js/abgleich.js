@@ -34,7 +34,7 @@ function abZeig(zustand, text = '') { AB.zustand = zustand; AB.text = text; wind
 function gleicheAb(sofort) {
   if (!AB.cfg) return Promise.resolve();
   clearTimeout(AB.uhr);
-  if (!sofort) { AB.uhr = setTimeout(() => gleicheAb(true), 3000); return Promise.resolve(); }
+  if (!sofort) { AB.uhr = setTimeout(() => gleicheAb(true), 1500); return Promise.resolve(); }
   if (AB.laeuft) { AB.nochmal = true; return AB.laeuft; }
   const los = () => abgleich();
   AB.laeuft = (navigator.locks ? navigator.locks.request('hinoko-abgleich', los) : los())
@@ -126,5 +126,7 @@ async function trenne() { await kvWeg('zugang'); AB.cfg = null; abZeig('aus'); }
 
 window.addEventListener('pz-geaendert', () => gleicheAb());
 window.addEventListener('online', () => gleicheAb(true));
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - AB.zeit > 15000) gleicheAb(true); });
-setInterval(() => { if (!document.hidden && navigator.onLine) gleicheAb(true); }, 90000);
+/* Beim Wechsel zurück in die App sofort, solange sie zu sehen ist alle 30 Sekunden */
+const abFrisch = () => { if (!document.hidden && Date.now() - AB.zeit > 5000) gleicheAb(true); };
+document.addEventListener('visibilitychange', abFrisch); window.addEventListener('focus', abFrisch);
+setInterval(() => { if (!document.hidden && navigator.onLine) gleicheAb(true); }, 30000);

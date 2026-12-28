@@ -33,20 +33,38 @@ SEITEN.projekte = {
   nach: () => { prHolen(); },
 };
 
+/* ---------- Finanzen eines Projekts: eingenommen, ausgegeben, was übrig bleibt ---------- */
+
+const prSumme = id => { const l = prBuchungen(id), s = a => cent(l.filter(x => x.art === a).reduce((n, x) => n + wert(x), 0)), ein = s('ein'), aus = s('aus'); return { l, ein, aus, erg: cent(ein - aus) }; };
+const PF = { mehr: '' };
+const geldZeile = x => `<li class="r">${x.shop ? '<span class="r-t">' : `<button class="r-t" data-akt="fiAendern" data-id="${esc(x.id)}">`}<b>${esc(buName(x))}</b><small>${wannKurz(x.d)}${x.dauer ? ' · läuft weiter' : ''}</small>${x.shop ? '</span>' : '</button>'}${x.beleg ? `<button class="bu-b da" data-akt="belegAuf" data-p="${esc(x.beleg)}" aria-label="Rechnung ansehen">${icon('klammer')}</button>` : ''}<span class="r-w ${x.art === 'ein' ? 'gut' : ''}">${x.art === 'ein' && x.b >= 0 ? '+' : '−'}${eur2(Math.abs(wert(x)))}</span></li>`;
+function prGeld(p) {
+  const { l, ein, aus, erg } = prSumme(p.id), alle = PF.mehr === p.id, hin = p.id === 'hinoko';
+  return `<section class="bl gd"><div class="bl-k"><h2>Finanzen</h2>${hin ? '<a class="sh-link" href="#/finanzen">Alles</a>' : l.length ? '<button class="sh-link" data-akt="prCsv">Als Tabelle</button>' : ''}</div>
+    ${l.length ? `<div class="gd-s"><div><small>Eingenommen</small><b>${eur2(ein)}</b></div><div><small>Ausgegeben</small><b>${eur2(aus)}</b></div><div><small>Übrig</small><b class="${erg < 0 ? 'warn' : 'gut'}">${erg < 0 ? '−' : ''}${eur2(Math.abs(erg))}</b></div></div>` : '<p class="ruhig gd-l">Trag ein, was das Projekt kostet und einbringt. Monatliche Kosten laufen von selbst weiter.</p>'}
+    <div class="reihe gd-k"><button class="knopf leise" data-akt="fiNeu">Ausgabe</button><button class="knopf leise" data-akt="fiNeuEin">Einnahme</button><label class="knopf leise">Rechnung<input type="file" accept="application/pdf,image/*" multiple data-wechsel="belegeLesen"></label></div>
+    ${l.length ? `<ul class="rl">${l.slice(0, alle ? 500 : 4).map(geldZeile).join('')}</ul>${l.length > 4 && !hin && !alle ? `<button class="sh-link" data-akt="prGeldMehr">Alle ${l.length} zeigen</button>` : ''}` : ''}</section>`;
+}
+AKT.prGeldMehr = () => { PF.mehr = S.param; bleib(); };
+AKT.prCsv = () => { const p = prVon(S.param); if (p) gibBlobs([[projektCsv(p), `${saubererName(p.t)}-Finanzen-${heute()}.csv`]]); };
+const projektCsv = p => alsCsv([['Datum', 'Art', 'Beschreibung', 'Kategorie', 'Betrag', 'Rechnung'], ...[...prBuchungen(p.id)].reverse().map(x => [fmtVoll(x.d), x.art === 'ein' ? 'Einnahme' : 'Ausgabe', buName(x), x.k || '', komma(x.art === 'ein' ? x.b : -wert(x), 2), x.beleg ? 'ja' : ''])]);
+
 SEITEN.projekt = {
   eng: true, get titel() { return prVon(S.param)?.t || 'Projekt'; },
   render() {
     const p = prVon(S.param), s = prArt(p), l = vhAufgaben(p.id), offen = l.filter(x => !x.f), f = l.filter(x => x.f), st = prStand(p), url = prLink(p.url);
     const aend = !p.repo ? '' : st?.l?.length ? st.l.slice(0, 5).map(x => `<li class="r"><span class="r-t pr-v"><b>${esc(x.t)}</b></span><span class="r-w pr-w">${gross(relTag(x.d))}</span></li>`).join('')
       : `<li class="r-leer">${st?.zu ? `${esc(p.repo.split('/')[1])} ist privat. Gib dem Schlüssel der App auf GitHub auch Zugriff auf dieses Repository, dann stehen die Änderungen hier.` : !st && navigator.onLine ? 'Wird geladen …' : 'Gerade nicht erreichbar.'}</li>`;
-    return `${buKopf(p)}${p.repo ? poFaden(p) : ''}
+    return `<div class="h2 pr-s"><div class="h-p">${buKopf(p)}
       ${p.w && buSagt(buLage(p)) !== p.w ? `<p class="lead">${esc(p.w)}</p>` : ''}
-      ${url || p.repo ? `<div class="reihe pr-l">${url ? `<a class="knopf" href="${esc(url)}" target="_blank" rel="noopener">Öffnen</a>` : ''}${p.repo ? `<a class="knopf leise" href="https://github.com/${esc(p.repo)}" target="_blank" rel="noopener">GitHub</a>` : ''}</div>` : ''}
+      ${url || p.repo ? `<div class="reihe pr-l">${url ? `<a class="knopf" href="${esc(url)}" target="_blank" rel="noopener">Öffnen</a>` : ''}${p.repo ? `<a class="knopf leise" href="https://github.com/${esc(p.repo)}" target="_blank" rel="noopener">GitHub</a>` : ''}</div>` : ''}</div>
+      <div class="h-z">${p.repo ? poFaden(p) : ''}
       ${block('Aufgaben', offen.map(x => aufZeile(x, true)).join('') || `<li class="r-leer">${l.length ? 'Alles erledigt.' : 'Was ist der nächste Schritt?'}</li>`)}
       ${schnellFeld(p.id)}
       ${f.length ? `<details class="klapp"><summary>Erledigt (${f.length})</summary><ul class="rl">${f.map(x => aufZeile(x, true)).join('')}</ul></details>` : ''}
-      ${block('Zuletzt geändert', aend)}
-      ${p === HINOKO ? '' : `<div class="reihe vh-k">${s === 'aktiv' ? '<button class="knopf leise" data-akt="prStatus" data-s="pause">Pausieren</button><button class="knopf leise" data-akt="prStatus" data-s="fertig">Fertig</button>' : '<button class="knopf" data-akt="prStatus" data-s="aktiv">Weitermachen</button>'}<button class="link" data-akt="prAendern">Bearbeiten</button></div>`}`;
+      ${prGeld(p)}</div>
+      <div class="h-s">${block('Zuletzt geändert', aend)}
+      ${p === HINOKO ? '' : `<div class="reihe vh-k">${s === 'aktiv' ? '<button class="knopf leise" data-akt="prStatus" data-s="pause">Pausieren</button><button class="knopf leise" data-akt="prStatus" data-s="fertig">Fertig</button>' : '<button class="knopf" data-akt="prStatus" data-s="aktiv">Weitermachen</button>'}<button class="link" data-akt="prAendern">Bearbeiten</button></div>`}</div></div>`;
   },
   nach: () => { prHolen(); buHolen(); poHolen(); poGelesen(S.param); },
 };
@@ -60,7 +78,8 @@ async function prForm(p) {
     <label class="m-feld">GitHub-Repository<input type="text" id="pR" placeholder="Name/Repository" value="${esc(p?.repo || '')}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></label>
     <div class="reihe ende">${p ? '<button class="knopf rot" value="weg" formnovalidate>Löschen</button>' : '<button class="knopf leise" value="" formnovalidate>Abbrechen</button>'}<button class="knopf" value="ja">Speichern</button></div></form>`);
   if (ok === 'weg') {
-    const l = vhAufgaben(p.id), n = l.filter(x => !x.f).length;
+    const l = vhAufgaben(p.id), n = l.filter(x => !x.f).length, g = prBuchungen(p.id).length;
+    if (g) return void dialog(`<form method="dialog"><h2>Hier hängt noch Geld dran</h2><p>Zu ${esc(p.t)} gibt es ${mehrzahl(g, 'Buchung', 'Buchungen')}. Stell das Projekt auf „Fertig“, dann bleibt alles erhalten. Oder entferne zuerst die Buchungen.</p><div class="reihe ende"><button class="knopf" value="">Verstanden</button></div></form>`);
     if (!await frage('Projekt löschen?', n ? `${mehrzahl(n, 'offene Aufgabe bleibt', 'offene Aufgaben bleiben')} in der Planung, ohne Projekt.` : 'Es verschwindet nur aus dieser Übersicht.', 'Löschen')) return;
     for (const { v: _, ...x } of l) stSetz('aufgaben', x);
     stWeg('projekte', p.id); speichereEinstellungen(); location.hash = '#/projekte'; return toast('Gelöscht.');

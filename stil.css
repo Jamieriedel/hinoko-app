@@ -311,6 +311,10 @@ dialog .ende{justify-content:flex-end;margin-top:26px}
 .m-schritte .link{display:inline;min-height:0}
 
 /* Mac: „Heute“ zweispaltig, damit alles in ein Fenster passt */
-@media (min-width:1180px){main.eng:has(>.h2){max-width:1160px}.h2{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-areas:"z p" "z s";grid-template-rows:auto 1fr;gap:0 56px}.h-p{grid-area:p}.h-z{grid-area:z}.h-s{grid-area:s}}
+@media (min-width:1180px){main.eng:has(>.h2){max-width:1160px}.fi-s>.h-p .bl:last-child,.h2 .bl:last-child{margin-bottom:34px}.h2>div>.klapp:first-child{margin-top:0}.h2{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-areas:"z p" "z s";grid-template-rows:auto 1fr;gap:0 56px}.h-p{grid-area:p}.h-z{grid-area:z}.h-s{grid-area:s}.fi-s{grid-template-areas:"z p" "u s"}.h-u{grid-area:u}}
 .mac-l{display:block;margin:0 0 6px;text-align:left}
 .tasten td{padding:9px 0}kbd{display:inline-block;min-width:30px;padding:3px 9px;border-radius:8px;background:var(--heller);font:600 14px "Urbanist",sans-serif;text-align:center}
+.gd-s{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:8px 0 12px;border-radius:20px;overflow:hidden;background:var(--linie)}.gd-s>div{padding:14px 16px;background:var(--karte)}.gd-s small{display:block;font-size:13px;color:var(--leise)}.gd-s b{display:block;margin-top:2px;font-size:18px;font-weight:600;white-space:nowrap}.gd-s .gut{color:var(--gut)}.gd-s .warn{color:var(--warn)}
+.gd-l{margin:4px 0 14px}.gd-k{margin-bottom:6px}.gd-k>*{flex:1 1 0;padding:0 8px;white-space:nowrap}.gd .bu-b{flex:none}
+@media (max-width:400px){.gd-s>div{padding:12px 11px}.gd-s b{font-size:16px}}
+.ab-e{margin:10px 0 16px}
