@@ -309,3 +309,8 @@ dialog .ende{justify-content:flex-end;margin-top:26px}
 @media (max-width:360px){.m-medien li{gap:6px}.m-medien .sh-x{width:36px}.termin{grid-template-columns:1fr}.leiste button{font-size:10.5px}h1{font-size:30px}}
 @media (prefers-reduced-motion:reduce){*,::before,::after,::backdrop{animation:none!important;transition:none!important}}
 .m-schritte .link{display:inline;min-height:0}
+
+/* Mac: „Heute“ zweispaltig, damit alles in ein Fenster passt */
+@media (min-width:1180px){main.eng:has(>.h2){max-width:1160px}.h2{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-areas:"z p" "z s";grid-template-rows:auto 1fr;gap:0 56px}.h-p{grid-area:p}.h-z{grid-area:z}.h-s{grid-area:s}}
+.mac-l{display:block;margin:0 0 6px;text-align:left}
+.tasten td{padding:9px 0}kbd{display:inline-block;min-width:30px;padding:3px 9px;border-radius:8px;background:var(--heller);font:600 14px "Urbanist",sans-serif;text-align:center}

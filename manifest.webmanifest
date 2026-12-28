@@ -1,7 +1,7 @@
 {
-  "name": "hinoko Postzentrale",
+  "name": "hinoko",
   "short_name": "hinoko",
-  "description": "Beiträge planen, Zahlen und Ziele im Blick",
+  "description": "Strategie, Planung, Finanzen und Projekte",
   "lang": "de",
   "id": "./",
   "start_url": "./",

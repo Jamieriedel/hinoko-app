@@ -33,7 +33,7 @@ function renderNav() {
   const f = ueberfaellig(), o = offeneBelege().length, hier = S.seite === 'einstellungen' ? 'einstellungen' : haupt(S.seite);
   const zahl = k => k === 'planung' && f ? `<em title="überfällig">${f}</em>` : k === 'finanzen' && o ? `<em title="Rechnungen ohne Buchung">${o}</em>` : '';
   $('#nav').innerHTML = [...NAV, ['einstellungen', 'Einstellungen']].map(([k, t]) => `<a href="#/${k}" ${hier === k ? `class="an" ${S.seite === k ? 'aria-current="page"' : ''}` : ''}>${icon(k)}<span>${t}</span>${zahl(k)}</a>`).join('');
-  $('#seiteFuss').innerHTML = `<span data-ab="${AB.zustand}">${abText()}</span>`;
+  $('#seiteFuss').innerHTML = `${macLink()}<span data-ab="${AB.zustand}">${abText()}</span>`;
   const l = NAV.map(([k, t]) => `<button data-akt="leiste" data-k="${k}" ${hier === k ? 'class="an" aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${zahl(k)}</button>`);
   l.splice(2, 0, `<button class="l-plus" data-akt="schnell" aria-label="Neu anlegen">${icon('plus')}</button>`);
   $('#leiste').innerHTML = l.join('');

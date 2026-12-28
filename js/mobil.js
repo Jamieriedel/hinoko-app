@@ -151,8 +151,8 @@ SEITEN.einstellungen = {
         <label class="m-feld">Name<input type="text" data-wechsel="konto" data-feld="name" value="${esc(k.name || '')}" placeholder="@name" autocapitalize="off" autocorrect="off"></label>
         <label class="m-feld">Link zum Profil<input type="url" data-wechsel="konto" data-feld="link" value="${esc(k.link || '')}" placeholder="https://"></label>
         <label class="m-feld">Baustein für Captions<textarea rows="3" data-wechsel="einstBaustein" placeholder="Zum Beispiel deine festen Hashtags">${esc(S.einstellungen.baustein || '')}</textarea></label><p class="ruhig">Den Baustein hängst du im Beitrag mit einem Tipp an die Caption.</p></section>
-      <section class="sh-karte"><h2>Diese App</h2>${istApp() ? '<p>Läuft als App auf deinem Homebildschirm.</p>' : installText()}<p class="ruhig" id="mSpeicher"></p>
-        <div class="reihe"><button class="knopf leise" data-akt="appNeu">Nach Update suchen</button></div></section>
+      <section class="sh-karte"><h2>Diese App</h2>${istApp() ? `<p>Läuft als eigene App ${istMac() ? 'auf deinem Mac' : 'auf deinem Homebildschirm'}.</p>${zahlKnopf()}` : istMac() ? '<div class="reihe"><button class="knopf" data-akt="macEin">Als Mac-App ins Dock</button></div>' : installText()}<p class="ruhig" id="mSpeicher"></p>
+        <div class="reihe"><button class="knopf leise" data-akt="appNeu">Nach Update suchen</button><button class="link nur-maus" data-akt="tasten">Tasten</button></div></section>
       <section class="sh-karte"><h2>Sicherungen</h2><p class="ruhig">Einmal am Tag von selbst, außerdem vor jedem Löschen und Einspielen.</p>
         <ul class="m-sich">${S.sicherungen.slice(0, 5).map(n => `<li><span>${esc(sichName(n))}</span><button class="link" data-akt="sichZurueck" data-n="${esc(n)}">Zurückspielen</button></li>`).join('') || '<li>Noch keine Sicherung.</li>'}</ul>
         <div class="reihe"><button class="knopf leise" data-akt="sichern">Jetzt sichern</button><button class="knopf leise" data-akt="sichExport">Als Datei</button><label class="knopf leise">Datei einspielen<input type="file" accept=".json,application/json" data-wechsel="sichImport"></label></div></section>
@@ -166,7 +166,7 @@ SEITEN.einstellungen = {
   },
 };
 const installText = () => istIos() ? '<p>In Safari auf <b>Teilen</b> und dann <b>Zum Home-Bildschirm</b> tippen. Richte den Abgleich danach in der neuen App ein, sie hat einen eigenen Speicher.</p>'
-  : MI.prompt ? '<p><button class="knopf" data-akt="installieren">App installieren</button></p>' : '<p>Am Mac in Safari: Ablage, dann „Zum Dock hinzufügen“. In Chrome: Menü, dann „App installieren“.</p>';
+  : MI.prompt ? '<p><button class="knopf" data-akt="installieren">App installieren</button></p>' : '<p>Im Menü des Browsers auf „App installieren“ tippen.</p>';
 const MI = { prompt: null };
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); MI.prompt = e; if (S.seite === 'einstellungen') render(); });
 AKT.installieren = async () => { const p = MI.prompt; MI.prompt = null; if (p) await p.prompt(); render(); };

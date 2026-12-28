@@ -153,7 +153,7 @@ AKT.kopier = z => { const v = aktuell(); z.dataset.was === 'komm' ? kopiere(v.pl
 document.addEventListener('keydown', e => {
   if ($('#dlg').open || e.metaKey || e.ctrlKey || e.altKey) return;
   const tippt = /^(INPUT|TEXTAREA|SELECT|VIDEO)$/.test(e.target.tagName);
-  if (ed.hidden) { if (!tippt && e.key === 'n') { e.preventDefault(); AKT.neu(); } else if (!tippt && e.key === '/' && $('.suche input')) { e.preventDefault(); $('.suche input').focus(); } return; }
+  if (ed.hidden) { if (!tippt && e.key === '/' && $('.suche input')) { e.preventDefault(); $('.suche input').focus(); } return; }
   if (e.key === 'Escape') return tippt ? e.target.blur() : schliesse();
   if (tippt) return;
   if (e.key === 'ArrowLeft') blaettern(-1);
