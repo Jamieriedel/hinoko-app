@@ -147,10 +147,10 @@ function trCoach(x, ohne) {
   if (geschafft || v.g === 'l' && w.length >= n && w.every(y => y >= von)) {
     if (!kg) return { art: 'hoch', kg: 0, wdh: voll(w.map(y => y + 1)), text: `Letztes Mal ${geschafft ? `überall ${bis} geschafft` : 'war’s locker'}. Mach heute eine mehr oder häng Gewicht dran.` };
     const neu = cent(kg + st * (geschafft && v.g === 'l' && st / kg < .04 ? 2 : 1)), wz = Math.max(von, Math.min(bis, Math.floor(30 * (maxKraft([kg, Math.min(...w)]) / neu - 1))));
-    return { art: 'hoch', kg: neu, wdh: voll([wz]), text: `${geschafft ? `Ziel erreicht: ${k} mit ${n} × ${bis}` : `${k} gingen letztes Mal locker`}. Versuch heute ${kgText(neu)} kg, mindestens ${von} pro Satz.` };
+    return { art: 'hoch', kg: neu, wdh: voll([wz]), text: `${geschafft ? `Ziel erreicht: ${k} mit ${n} × ${bis}` : `${k} gingen letztes Mal locker`}. Versuch heute ${kgText(neu)} kg, ${von === bis ? `wieder ${n} × ${von}` : `mindestens ${von} pro Satz`}.` };
   }
   let g = 0; while (h[g] && arbeit(h[g].s).kg === kg) g++;
-  const zuWenig = y => arbeit(y.s).w.filter(z => z < von).length * 2 >= arbeit(y.s).w.length, summe = y => arbeit(y.s).w.slice(0, n).reduce((p, q) => p + q, 0);
+  const zuWenig = y => arbeit(y.s).w.filter(z => z < (von === bis ? von - 1 : von)).length * 2 >= arbeit(y.s).w.length, summe = y => arbeit(y.s).w.slice(0, n).reduce((p, q) => p + q, 0);
   if (kg > st && g >= 2 && (zuWenig(h[0]) && zuWenig(h[1]) || g >= 4 && summe(h[0]) <= summe(h[3]))) { const neu = rundKg(kg * .9, st); return { art: 'runter', kg: neu < kg ? neu : cent(kg - st), wdh: voll([bis]), text: `Du hängst bei ${k} fest. Geh heute auf ${kgText(neu < kg ? neu : cent(kg - st))} kg, mach saubere ${bis}, und greif dann neu an.` }; }
   const z = voll(w), i = z.indexOf(Math.min(...z)); if (z[i] < bis) z[i]++;
   return { art: 'halten', kg, wdh: z, text: w.length < n ? v.s.length < n ? `Letztes Mal ${v.s.length} von ${n} Sätzen. Mach heute alle ${n}${kg ? ` mit ${k}` : ''}.` : `Mach heute alle ${n} Sätze mit ${k}.` : kg ? `Bleib bei ${k} und hol eine Wiederholung mehr. Ab ${n} × ${bis} kommt Gewicht drauf.` : `Hol heute eine Wiederholung mehr. Ziel sind ${n} × ${bis}.` };
@@ -158,7 +158,7 @@ function trCoach(x, ohne) {
 /* Während des Trainings: Der letzte Satz entscheidet, ob das Gewicht noch passt */
 function trLive(x) {
   const d = x.f.at(-1), st = schritt(x.u); if (!d || !offen(x) || !d[0] || ueVon(x.u).a === 's') return null;
-  if (d[1] < x.w[0] && d[0] > st) { const kg = Math.max(st, cent(d[0] - Math.max(st, rundKg(d[0] * .05, st)))); return { kg, wdh: x.w[0], text: `${d[1]} waren weniger als geplant. Geh für den nächsten Satz auf ${kgText(kg)} kg.` }; }
+  if (d[1] < (x.w[0] === x.w[1] ? x.w[0] - 1 : x.w[0]) && d[0] > st) { const kg = Math.max(st, cent(d[0] - Math.max(st, rundKg(d[0] * .05, st)))); return { kg, wdh: x.w[0], text: `${d[1]} waren weniger als geplant. Geh für den nächsten Satz auf ${kgText(kg)} kg.` }; }
   if (d[1] >= x.w[1] + 3) return { kg: cent(d[0] + st), wdh: x.w[1], text: `Das war zu leicht für dich. Leg auf ${kgText(cent(d[0] + st))} kg drauf.` };
   return null;
 }
@@ -180,9 +180,11 @@ const GEFUEHL = [['l', 'Locker'], ['p', 'Passt'], ['s', 'Am Limit']];
 /* ---------- Startseite „Heute“ ---------- */
 
 function trHeute() {
-  const e = trNaechste(), l = trLogs()[0];
-  const [t, u] = TR.lauf ? [TR.lauf.t, 'Läuft gerade'] : e ? [e.t, balPause() || (l ? seitText(l.d, 'Letztes Training ') : 'Deine erste Einheit')] : ['Dein erster Plan', 'Such dir eine Vorlage aus oder bau selbst'];
-  return `<section class="bl"><div class="bl-k"><h2>Training</h2>${e || l ? '<a class="sh-link" href="#/training">Alles</a>' : ''}</div><div class="kr-h">${trFigur(58)}<a class="kr-h-t" href="#/${TR.lauf ? 'einheit' : 'training'}"><b>${esc(t)}</b><small>${esc(u)}</small></a>${TR.lauf || e ? `<button class="knopf klein kr-k" data-akt="trLos">${TR.lauf ? 'Weiter' : 'Start'}</button>` : '<a class="knopf klein kr-k" href="#/training">Ansehen</a>'}</div></section>`;
+  const p = trPlan(), e = trNaechste(), l = trLogs();
+  const [t, u] = TR.lauf ? [TR.lauf.t, 'Läuft gerade'] : e ? [e.t, balPause() || (l.length ? seitText(l[0].d, 'Letztes Training ') : 'Deine erste Einheit')] : ['Dein erster Plan', 'Such dir eine Vorlage aus oder bau selbst'];
+  const rest = p ? p.einheiten.filter(x => x !== e || TR.lauf).map(x => { const z = l.find(y => y.p === p.id && y.e === x.k); return `<li><button class="r" data-akt="trEinheit" data-k="${esc(x.k)}"><span class="r-t"><b>${esc(x.t)}</b><small>${z ? seitText(z.d) : mehrzahl(x.ueb.length, 'Übung', 'Übungen')}</small></span>${pfeil()}</button></li>`; }).join('') : '';
+  return `<section class="bl"><div class="bl-k"><h2>Training</h2>${p ? `<a class="sh-link" href="#/trplan/${esc(p.id)}">Bearbeiten</a>` : ''}</div><div class="kr-h">${trFigur(58)}<a class="kr-h-t" href="#/${TR.lauf ? 'einheit' : 'training'}"><b>${esc(t)}</b><small>${esc(u)}</small></a>${TR.lauf || e ? `<button class="knopf klein kr-k" data-akt="trLos">${TR.lauf ? 'Weiter' : 'Start'}</button>` : '<a class="knopf klein kr-k" href="#/training">Ansehen</a>'}</div>
+    ${rest || p ? `<ul class="rl">${rest}${wegZeile({ ziel: '#/training', t: 'Verlauf und Analyse' })}</ul>` : ''}</section>`;
 }
 
 /* ================= Übersicht ================= */
@@ -245,10 +247,10 @@ AKT.trPlanNeu = async () => {
 };
 SEITEN.trplan = {
   eng: true, get titel() { return trPlaene().find(p => p.id === S.param)?.t || 'Plan'; },
-  unter: () => 'Dran ist immer die nächste Einheit, egal wie lange die Pause war.',
+  unter: () => 'Antippen zum Ändern, am Griff rechts ziehen zum Sortieren.',
   render() {
     const p = trPlaene().find(x => x.id === S.param), aktiv = p === trPlan();
-    return `${p.einheiten.map((e, i) => `<section class="bl"><div class="bl-k"><h2>${esc(e.t)}</h2><button class="sh-link" data-akt="trEhName" data-i="${i}">Ändern</button></div><ul class="rl">${e.ueb.map((x, j) => `<li><button class="r" data-akt="trUeb" data-i="${i}" data-j="${j}"><span class="r-t"><b>${esc(ueVon(x.u).t)}</b><small>${esc(ueVon(x.u).g)}</small></span><span class="r-w">${zielText(x)}</span>${pfeil()}</button></li>`).join('')}
+    return `${p.einheiten.map((e, i) => `<section class="bl"><div class="bl-k"><h2>${esc(e.t)}</h2><button class="sh-link" data-akt="trEhMehr" data-i="${i}" aria-label="${esc(e.t)}: umbenennen, verschieben oder löschen">Mehr</button></div><ul class="rl" data-zieh="ueb" data-i="${i}">${e.ueb.map((x, j) => `<li class="zi" data-z="${j}"><button class="zi-k" data-akt="trUeb" data-i="${i}" data-j="${j}"><span class="r-t"><b>${esc(ueVon(x.u).t)}</b><small>${esc(ueVon(x.u).g)}</small></span><span class="kr-pi">${zielText(x)}</span></button>${griff(ueVon(x.u).t)}</li>`).join('')}
         <li><button class="r kr-dazu" data-akt="trUebNeu" data-i="${i}">${icon('plus')}<span class="r-t"><b>Übung dazu</b></span></button></li></ul></section>`).join('')}
       <div class="reihe"><button class="knopf leise" data-akt="trEhNeu">Neue Einheit</button>${aktiv ? '' : '<button class="knopf" data-akt="trAktiv">Diesen Plan nutzen</button>'}</div>
       <section class="bl vh-k"><div class="bl-k"><h2>Pause zwischen den Sätzen</h2></div><div class="chipwahl">${[[0, 'Aus'], [60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']].map(([w, t]) => `<label><input type="radio" name="trP" value="${w}" data-wechsel="trPause" ${trPause() === w ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></section>
@@ -264,7 +266,16 @@ AKT.trPlanWeg = async () => {
   const t = trDaten(); t.plaene = t.plaene.filter(x => x !== p); if (t.aktiv === p.id) t.aktiv = t.plaene[0]?.id || ''; speichereEinstellungen(); location.hash = '#/training'; toast('Gelöscht.');
 };
 AKT.trEhNeu = async () => { const p = planHier(), r = await nameDialog('Neue Einheit', `Einheit ${p.einheiten.length + 1}`, 'Anlegen'); if (r) { p.einheiten.push({ k: neueId(), t: r.t, ueb: [] }); trPlanFest(p); } };
-AKT.trEhName = async z => { const p = planHier(), i = +z.dataset.i, r = await nameDialog('Einheit', p.einheiten[i].t, 'Speichern', 'Löschen'); if (!r) return; if (r.weg) p.einheiten.splice(i, 1); else p.einheiten[i].t = r.t; trPlanFest(p); };
+AKT.trEhMehr = async z => {
+  const p = planHier(), l = p.einheiten, i = +z.dataset.i, e = l[i];
+  const ok = await dialog(`<form method="dialog"><h2>${esc(e.t)}</h2><div class="m-wahl"><button value="name"><b>Umbenennen</b></button>${i ? '<button value="hoch"><b>Weiter nach vorn</b></button>' : ''}${i < l.length - 1 ? '<button value="runter"><b>Weiter nach hinten</b></button>' : ''}<button value="weg"><b>Einheit löschen</b></button></div><div class="reihe ende"><button class="knopf leise" value="">Abbrechen</button></div></form>`);
+  if (!ok) return;
+  if (ok === 'name') { const r = await nameDialog('Einheit umbenennen', e.t, 'Speichern'); if (!r) return; e.t = r.t; }
+  else if (ok === 'weg') { if (!await frage('Einheit löschen?', `„${esc(e.t)}“ verschwindet aus dem Plan. Dein Verlauf bleibt.`, 'Löschen')) return; l.splice(i, 1); }
+  else { const k = i + (ok === 'hoch' ? -1 : 1); [l[i], l[k]] = [l[k], l[i]]; }
+  trPlanFest(p);
+};
+ZIEH.ueb = (ids, ul) => { const p = planHier(), e = p.einheiten[+ul.dataset.i]; e.ueb = ids.map(j => e.ueb[+j]); trPlanFest(p); };
 
 /* Übung aussuchen: Vorschläge aus derselben Gruppe zuerst, Suche über alle, eigene anlegen */
 async function ueWahl(titel, gruppe, ohne = []) {
@@ -287,20 +298,30 @@ EIN.ueSuche = z => {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'ueS') { e.preventDefault(); e.target.blur(); } });   // sonst nähme Enter einfach die erste Übung
 const neueUeb = u => ({ u, s: 3, w: ueVon(u).a === 's' ? [30, 60] : [8, 12] });
 AKT.trUebNeu = async z => { const p = planHier(), e = p.einheiten[+z.dataset.i], u = await ueWahl('Übung dazu', '', e.ueb.map(x => x.u)); if (u) { e.ueb.push(neueUeb(u)); trPlanFest(p); } };
+/* Eine Übung im Plan ändern: nur Tippen, keine Tastatur. Was man sieht, gilt, egal wie das Fenster zugeht. */
+const stufen = (name, k, wert) => `<div class="st"><span id="st-${k}">${name}</span><div role="group" aria-labelledby="st-${k}"><button type="button" data-akt="ueStufe" data-k="${k}" data-n="-1" aria-label="${name} weniger">−</button><b aria-live="polite">${wert}</b><button type="button" data-akt="ueStufe" data-k="${k}" data-n="1" aria-label="${name} mehr">+</button></div></div>`;
+function ueForm() {
+  const f = TR.form, e = f.sek ? 'Sekunden' : 'Wiederholungen';
+  return `${stufen('Sätze', 's', f.s)}<div class="wahl st-w" role="group" aria-label="${e}">${[[true, 'Feste Zahl'], [false, 'Von bis']].map(([w, t]) => `<button type="button" class="${f.fest === w ? 'an' : ''}" aria-pressed="${f.fest === w}" data-akt="ueArt" data-n="${w ? 1 : ''}">${t}</button>`).join('')}</div>
+    ${f.fest ? stufen(e, 'a', f.a) : stufen(`${e} von`, 'a', f.a) + stufen('bis', 'b', f.b)}<p class="ruhig">Schaffst du in allen Sätzen ${f.fest ? f.a : f.b}${f.sek ? ' Sekunden' : ''}, legt der Trainer eine Schippe drauf.</p>`;
+}
+AKT.ueStufe = z => {
+  const f = TR.form, k = z.dataset.k, n = +z.dataset.n * (k !== 's' && f.sek ? 5 : 1); f[k] = Math.min(k === 's' ? 12 : 600, Math.max(k !== 's' && f.sek ? 5 : 1, f[k] + n));
+  if (!f.fest && f.a > f.b) { if (k === 'a') f.b = f.a; else f.a = f.b; }
+  $('#ueF').innerHTML = ueForm(); $(`#ueF [data-k="${k}"][data-n="${z.dataset.n}"]`).focus();
+};
+AKT.ueArt = z => { const f = TR.form; f.fest = !!z.dataset.n; if (!f.fest && f.b <= f.a) f.b = f.a + (f.sek ? 30 : 4); $('#ueF').innerHTML = ueForm(); };
 AKT.trUeb = async z => {
-  const p = planHier(), l = p.einheiten[+z.dataset.i].ueb, j = +z.dataset.j, x = l[j], sek = ueVon(x.u).a === 's';
-  const ok = await dialog(`<form method="dialog"><h2>${esc(ueVon(x.u).t)}</h2><div class="kr-drei"><label class="m-feld">Sätze<input type="number" id="uS" min="1" max="12" value="${x.s}" required></label><label class="m-feld">${sek ? 'Sek.' : 'Wdh.'} von<input type="number" id="uA" min="1" max="600" value="${x.w[0]}" required></label><label class="m-feld">bis<input type="number" id="uB" min="1" max="600" value="${x.w[1]}" required></label></div>
-    <div class="m-wahl"><button value="tausch" formnovalidate><b>Andere Übung nehmen</b></button>${j ? '<button value="hoch" formnovalidate><b>Weiter nach vorn</b></button>' : ''}${j < l.length - 1 ? '<button value="runter" formnovalidate><b>Weiter nach hinten</b></button>' : ''}</div>
-    <div class="reihe ende"><button class="knopf rot" value="weg" formnovalidate>Entfernen</button><button class="knopf" value="ja">Speichern</button></div></form>`);
-  if (!ok) return;
+  const p = planHier(), l = p.einheiten[+z.dataset.i].ueb, j = +z.dataset.j, x = l[j], sek = ueVon(x.u).a === 's', vorher = JSON.stringify(x), f = TR.form = { s: x.s, a: x.w[0], b: x.w[1], fest: x.w[0] === x.w[1], sek };
+  const ok = await dialog(`<form method="dialog"><h2 tabindex="-1" autofocus>${esc(ueVon(x.u).t)}</h2><div id="ueF">${ueForm()}</div><div class="m-wahl"><button value="tausch"><b>Andere Übung nehmen</b></button></div>
+    <div class="reihe ende"><button class="knopf rot" value="weg">Entfernen</button><button class="knopf" value="ja">Fertig</button></div></form>`);
   if (ok === 'weg') l.splice(j, 1);
   else {
-    const n = (id, a, b, alt) => Math.min(b, Math.max(a, Math.round(Number($(id).value)) || alt)), a = n('#uA', 1, 600, x.w[0]), b = n('#uB', 1, 600, x.w[1]);
-    x.s = n('#uS', 1, 12, x.s); x.w = [Math.min(a, b), Math.max(a, b)];
-    if (ok === 'hoch' || ok === 'runter') { const k = j + (ok === 'hoch' ? -1 : 1); [l[j], l[k]] = [l[k], l[j]]; }
+    x.s = f.s; x.w = [f.a, f.fest ? f.a : f.b];
     if (ok === 'tausch') { const u = await ueWahl('Andere Übung', ueVon(x.u).g, l.map(y => y.u)); if (u) { if ((ueVon(u).a === 's') !== sek) x.w = neueUeb(u).w; x.u = u; } }
+    if (JSON.stringify(x) === vorher) return;
   }
-  trPlanFest(p);
+  trPlanFest(p, ok === 'weg' ? 'Entfernt.' : 'Gespeichert.');
 };
 
 /* Notiz, Schrittweite und Ziel je Übung */
@@ -332,7 +353,8 @@ AKT.trLos = z => { if (TR.lauf) { location.hash = '#/einheit'; return; } const p
 AKT.trFrei = () => starte();
 AKT.trEinheit = async z => {
   const p = trPlan(), e = p.einheiten.find(x => x.k === z.dataset.k); if (!e) return;
-  const ok = await dialog(`<form method="dialog"><h2>${esc(e.t)}</h2><ul class="rl">${e.ueb.map(x => { const v = letztesMal(x.u); return `<li class="r"><span class="r-t"><b>${esc(ueVon(x.u).t)}</b>${v ? `<small>${esc(saetzeText(x.u, v.s))}</small>` : ''}</span><span class="r-w">${zielText(x)}</span></li>`; }).join('') || '<li class="r-leer">Noch keine Übungen.</li>'}</ul><div class="reihe ende"><button class="knopf leise" value="">Schließen</button><button class="knopf" value="ja">${TR.lauf ? 'Zum laufenden Training' : 'Starten'}</button></div></form>`);
+  const ok = await dialog(`<form method="dialog"><h2>${esc(e.t)}</h2><ul class="rl">${e.ueb.map(x => { const v = letztesMal(x.u); return `<li class="r"><span class="r-t"><b>${esc(ueVon(x.u).t)}</b>${v ? `<small>${esc(saetzeText(x.u, v.s))}</small>` : ''}</span><span class="r-w">${zielText(x)}</span></li>`; }).join('') || '<li class="r-leer">Noch keine Übungen.</li>'}</ul><div class="reihe ende"><button class="knopf leise" value="plan">Bearbeiten</button><button class="knopf" value="ja">${TR.lauf ? 'Zum laufenden Training' : 'Starten'}</button></div></form>`);
+  if (ok === 'plan') location.hash = '#/trplan/' + p.id;
   if (ok === 'ja') starte(p, e);
 };
 
@@ -440,7 +462,7 @@ AKT.trFertig = async () => {
   const L = TR.lauf, l = laufAlsLog(), alt = L.alt && trDaten().logs.find(x => x.id === L.alt);
   if (!l.ueb.length) { if (await frage(alt ? 'Änderungen verwerfen?' : 'Training verwerfen?', 'Du hast noch keinen Satz eingetragen.', 'Verwerfen')) laufEnde('#/training'); return; }
   const min = alt ? alt.min : Math.round((Date.now() - L.start) / 6e4);
-  const ok = await dialog(`<form method="dialog"><h2>Training speichern</h2><p>${mehrzahl(saetzeZahl(l), 'Satz', 'Sätze')}${volumen(l) ? `, ${volText(volumen(l))} bewegt` : ''}</p><div class="m-zwei"><label class="m-feld">Datum<input type="date" id="fD" value="${L.d}" max="${heute()}" required></label><label class="m-feld">Minuten<input type="number" id="fM" min="0" max="600" value="${min > 240 ? '' : min}"></label></div>
+  const ok = await dialog(`<form method="dialog"><h2>Training speichern</h2><p>${mehrzahl(saetzeZahl(l), 'Satz', 'Sätze')}${volumen(l) ? `, ${volText(volumen(l))} bewegt` : ''}</p><div class="m-zwei"><label class="m-feld">Datum<input type="date" id="fD" value="${L.d}" max="${heute()}" required></label><label class="m-feld">Minuten<input type="number" inputmode="numeric" id="fM" min="0" max="600" value="${min > 240 ? '' : min}"></label></div>
     <label class="m-feld">Notiz<textarea id="fN" rows="2" maxlength="400" placeholder="Wie lief’s?">${esc(alt?.n || '')}</textarea></label><div class="reihe ende"><button class="knopf rot" value="weg" formnovalidate>${alt ? 'Änderungen verwerfen' : 'Verwerfen'}</button><button class="knopf" value="ja">Speichern</button></div></form>`);
   if (ok === 'weg') { if (await frage('Wirklich verwerfen?', alt ? 'Die Einheit bleibt, wie sie vorher war.' : `${mehrzahl(saetzeZahl(l), 'Satz geht', 'Sätze gehen')} verloren.`, 'Verwerfen')) laufEnde(alt ? '#/trlog/' + alt.id : '#/training'); return; }
   if (ok !== 'ja') return;
@@ -565,7 +587,7 @@ const SPORT = ['Yoga', 'Pilates', 'Schwimmen', 'Klettern', 'Laufen', 'Radfahren'
 AKT.trSport = async z => {
   const l = z?.dataset.id && logVon(z.dataset.id), alt = trLogs().filter(x => x.art === 'sport');
   const ok = await dialog(`<form method="dialog"><h2>${l ? 'Sport' : 'Was hast du gemacht?'}</h2><label class="m-feld">Sport oder Kurs<input type="text" id="oT" list="oTL" maxlength="50" value="${esc(l?.t || '')}" autocomplete="off" required></label><datalist id="oTL">${[...new Set([...alt.map(x => x.t), ...SPORT])].map(x => `<option value="${esc(x)}">`).join('')}</datalist>
-    <div class="m-zwei"><label class="m-feld">Datum<input type="date" id="oD" value="${l?.d || heute()}" max="${heute()}" required></label><label class="m-feld">Minuten<input type="number" id="oM" min="0" max="900" value="${l?.min ?? 60}"></label></div>
+    <div class="m-zwei"><label class="m-feld">Datum<input type="date" id="oD" value="${l?.d || heute()}" max="${heute()}" required></label><label class="m-feld">Minuten<input type="number" inputmode="numeric" id="oM" min="0" max="900" value="${l?.min ?? 60}"></label></div>
     <label class="m-feld">Wo<input type="text" id="oO" list="oOL" maxlength="50" value="${esc(l?.o || '')}" autocomplete="off"></label><datalist id="oOL">${[...new Set(alt.map(x => x.o).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <label class="m-feld">Notiz<textarea id="oN" rows="2" maxlength="400">${esc(l?.n || '')}</textarea></label><div class="reihe ende"><button class="knopf leise" value="" formnovalidate>Abbrechen</button><button class="knopf" value="ja">Speichern</button></div></form>`);
   const t = $('#oT')?.value.trim(); if (ok !== 'ja' || !t) return;

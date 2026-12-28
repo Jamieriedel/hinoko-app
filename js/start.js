@@ -11,7 +11,7 @@ async function version() { const r = await fetch('/api/version'); if (!r.ok) thr
 function beschaeftigt() {
   const a = document.activeElement;
   return !!(S.offen || $('#dlg').open || warte.size || (a && a.matches('input, textarea, select, [contenteditable]'))
-    || S.wahlAn);
+    || S.wahlAn || $('.zieht'));
 }
 async function nachsehen() {
   if (NACH.laeuft || document.hidden) return;

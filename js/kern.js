@@ -198,11 +198,43 @@ function dialog(html, klasse = '') {
   if (d.open) d.close('');
   document.body.append($('#toast'));
   d.className = klasse; d.innerHTML = html; d.returnValue = '';
+  /* Auf dem Handy springt die Tastatur sonst über die Felder, die man gerade ändern will. Nur bei einem einzigen Feld ist sie gleich da. */
+  if (matchMedia('(pointer:coarse)').matches && $$('input:not([type=radio],[type=checkbox],[type=file]),textarea', d).length > 1) { const h = $('h2', d); if (h) { h.tabIndex = -1; h.autofocus = true; } }
   d.showModal(); d.scrollTop = 0;
   return new Promise(fertig => d.addEventListener('close', () => { document.body.append($('#toast')); fertig(d.returnValue); }, { once: true }));
 }
 const frage = (titel, text, knopf, klasse = 'rot') => dialog(`<form method="dialog"><h2>${titel}</h2><p>${text}</p><div class="reihe ende"><button class="knopf leise" value="">Abbrechen</button><button class="knopf ${klasse}" value="ja">${knopf}</button></div></form>`).then(w => w === 'ja');
 const chipWahl = (name, werte, an) => `<div class="chipwahl" role="radiogroup">${werte.map(([w, t]) => `<label><input type="radio" name="${name}" value="${esc(w)}" ${w === an ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>`;
+
+/* ---------- Sortieren am Griff ----------
+   <ul data-zieh="name"><li data-z="…"> … griff() </li></ul>. Beim Loslassen bekommt ZIEH[name] die neue Reihenfolge der data-z.
+   Verschoben werden die Nachbarn, nie die gezogene Zeile selbst, sonst verliert der Browser den Finger. Mit Pfeiltasten geht es auch. */
+const ZIEH = {};
+const griff = name => `<button type="button" class="griff" aria-label="${esc(name)} verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg></button>`;
+const ziehNeu = ul => ZIEH[ul.dataset.zieh]?.($$(':scope > [data-z]', ul).map(x => x.dataset.z), ul);
+document.addEventListener('pointerdown', e => {
+  const g = e.target.closest?.('.griff'), li = g?.closest('[data-z]'), ul = li?.parentElement; if (!ul || e.button) return;
+  e.preventDefault(); g.setPointerCapture(e.pointerId); li.classList.add('zieht');
+  let y = e.clientY, start = y, rolle = 0, war = false;
+  const lege = () => {
+    for (;;) {
+      const dy = y - start, vor = li.previousElementSibling, nach = li.nextElementSibling, oben = li.offsetTop;
+      if (nach?.dataset.z && dy > nach.offsetHeight / 2) ul.insertBefore(nach, li); else if (vor?.dataset.z && -dy > vor.offsetHeight / 2) ul.insertBefore(vor, li.nextSibling); else break;
+      start += li.offsetTop - oben; war = true;
+    }
+    li.style.transform = `translateY(${y - start}px)`;
+  };
+  const zug = ev => { y = ev.clientY; lege(); };
+  rolle = setInterval(() => { const d = y < 90 ? -9 : y > innerHeight - 120 ? 9 : 0, v = scrollY; if (d) { scrollBy(0, d); start -= scrollY - v; lege(); } }, 16);
+  const ende = () => { clearInterval(rolle); g.removeEventListener('pointermove', zug); g.removeEventListener('pointerup', ende); g.removeEventListener('pointercancel', ende); li.classList.remove('zieht'); li.style.transform = ''; if (war) ziehNeu(ul); };
+  g.addEventListener('pointermove', zug); g.addEventListener('pointerup', ende); g.addEventListener('pointercancel', ende);
+});
+document.addEventListener('keydown', e => {
+  const li = e.target.closest?.('.griff')?.closest('[data-z]'); if (!li || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  e.preventDefault(); const n = e.key === 'ArrowUp' ? li.previousElementSibling : li.nextElementSibling; if (!n?.dataset.z) return;
+  if (e.key === 'ArrowUp') li.parentElement.insertBefore(n, li.nextSibling); else li.parentElement.insertBefore(n, li);
+  const z = li.dataset.z, name = li.parentElement.dataset.zieh; ziehNeu(li.parentElement); $(`[data-zieh="${name}"] [data-z="${CSS.escape(z)}"] .griff`)?.focus();
+});
 
 /* ---------- Seitenwechsel ---------- */
 

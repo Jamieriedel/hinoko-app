@@ -52,7 +52,9 @@ document.addEventListener('submit', e => {
   const f = e.target.closest('form.neu'); if (!f) return;
   e.preventDefault();
   const z = $('input', f), t = z.value.trim(); if (!t) { z.focus(); return; }
-  stSetz('aufgaben', { id: neueId(), ...leseTermin(t), ...(f.dataset.v ? { v: f.dataset.v } : {}) }); z.value = '';
+  const id = neueId(), vorher = S.seite === 'uebersicht' && !feierabend() ? prioListe().map(x => x.id) : null;
+  stSetz('aufgaben', { id, ...leseTermin(t), ...(f.dataset.v ? { v: f.dataset.v } : {}) }); z.value = '';
+  if (vorher) prioFest([...vorher, id]);   // auf der Startseite landet Neues in der Prioliste
   if (feierabend()) return stSpeichern('Notiert. Morgen ist es da.');
   stSpeichern(); $('form.neu input')?.focus({ preventScroll: true });
 });
@@ -63,37 +65,48 @@ AKT.aufAb = z => {
   z.setAttribute('aria-checked', 'true'); speichereEinstellungen(); setTimeout(() => { if (!$('#dlg').open && !S.offen) bleib(); }, 420);
 };
 async function aufForm(x, vor = {}) {
+  const prio = prioListe().map(z => z.id), aufPrio = x ? prio.includes(x.id) : S.seite === 'uebersicht';
   const y = x || vor, l = vorhaben().filter(v => v.s !== 'fertig' || v.id === y.v), pr = projekte().filter(p => prArt(p) !== 'fertig' || p.id === y.v), wahl = z => z.map(v => `<option value="${v.id}" ${v.id === y.v ? 'selected' : ''}>${esc(v.t)}</option>`).join('');
   const ok = await dialog(`<form method="dialog"><h2>${x ? 'Aufgabe' : 'Neue Aufgabe'}</h2>
     <label class="m-feld">Was ist zu tun?<input type="text" id="uT" maxlength="140" value="${esc(y.t || '')}" autocomplete="off" required></label>
     <div class="m-zwei"><label class="m-feld">Bis wann<input type="date" id="uD" value="${y.d || ''}"></label>
     <label class="m-feld">Gehört zu<select id="uV"><option value="">Nichts davon</option>${l.length ? `<optgroup label="Vorhaben">${wahl(l)}</optgroup>` : ''}${pr.length ? `<optgroup label="Projekte">${wahl(pr)}</optgroup>` : ''}</select></label></div>
     <label class="m-feld">Notiz<textarea id="uN" rows="2">${esc(y.n || '')}</textarea></label>
+    <label class="schalter"><input type="checkbox" id="uP" ${aufPrio ? 'checked' : ''}>Auf der Prioliste</label>
     <div class="reihe ende">${x ? '<button class="knopf rot" value="weg" formnovalidate>Löschen</button>' : '<button class="knopf leise" value="" formnovalidate>Abbrechen</button>'}<button class="knopf" value="ja">Speichern</button></div></form>`);
   if (ok === 'weg') { stWeg('aufgaben', x.id); return stSpeichern('Gelöscht.'); }
   const t = $('#uT')?.value.trim(); if (ok !== 'ja' || !t) return;
   const neu = { ...(x || { id: neueId() }), t, d: $('#uD').value, v: $('#uV').value, n: $('#uN').value.trim() };
   for (const k of ['d', 'v', 'n']) if (!neu[k]) delete neu[k];
-  stSetz('aufgaben', neu); stSpeichern(x ? '' : 'Aufgabe angelegt.');
+  const soll = $('#uP').checked; stSetz('aufgaben', neu); if (soll !== prio.includes(neu.id)) prioFest(soll ? [...prio, neu.id] : prio.filter(i => i !== neu.id));
+  stSpeichern(x ? '' : 'Aufgabe angelegt.');
 }
 AKT.aufNeu = () => aufForm(null, ['vorhaben', 'projekt'].includes(S.seite) ? { v: S.param } : {});
 AKT.aufAuf = z => { const x = aufgaben().find(y => y.id === z.dataset.id); if (x) aufForm(x); };
 
 /* ================= Heute ================= */
 
-/* Was als Nächstes dran ist: Überfälliges, dann die nächsten Tage, dann je Vorhaben die erste offene Aufgabe */
-function naechste() {
-  const aus = [], in3 = iso(plusTage(new Date(), 3)), in7 = iso(plusTage(new Date(), 7)), offen = offeneAufgaben();
-  for (const v of offeneMitTermin()) if (v.plan.datum <= in3 && !(stand(v) === 'bereit' && v.plan.datum > heute())) aus.push([v.plan.datum, postZeile(v)]);
-  for (const x of offen) if (x.d && x.d <= in7) aus.push([x.d, aufZeile(x)]);
-  aus.sort((a, b) => a[0].localeCompare(b[0]));
-  const l = aus.map(x => x[1]), letzte = fiListe('ausgaben')[0]?.d;
+/* Die Prioliste: Jamies eigene Reihenfolge (strategie.prio, nur Kennungen). Solange nichts sortiert ist, schlägt die App vor:
+   was in den nächsten sieben Tagen ansteht, dann je Vorhaben im Fokus die erste offene Aufgabe. Heute Fälliges kommt immer dazu. */
+function prioListe() {
+  const offen = offeneAufgaben(), eigen = (stEigen().prio || []).map(id => offen.find(x => x.id === id)).filter(Boolean), nachTag = (a, b) => a.d.localeCompare(b.d);
+  if (eigen.length) return [...eigen, ...offen.filter(x => x.d && x.d <= heute() && !eigen.includes(x)).sort(nachTag)];
+  const in7 = iso(plusTage(new Date(), 7)), l = offen.filter(x => x.d && x.d <= in7).sort(nachTag);
+  for (const v of fokus()) { const x = offen.find(y => y.v === v.id && !y.d); if (x && !l.includes(x)) l.push(x); }
+  return l.slice(0, 5);
+}
+const prioFest = ids => { stEigen().prio = [...new Set(ids)]; };
+const prioZeile = x => aufZeile(x).replace('<li class="r ', `<li data-z="${esc(x.id)}" class="r `).replace(/<\/li>$/, `${griff(x.t)}</li>`);
+ZIEH.prio = ids => { prioFest(ids); stSpeichern(); };
+/* Woran die App erinnert: Beiträge der nächsten Tage, Rechnungen, Monatscheck */
+function erinnerungen() {
+  const in3 = iso(plusTage(new Date(), 3)), letzte = fiListe('ausgaben')[0]?.d;
+  const l = offeneMitTermin().filter(v => v.plan.datum <= in3 && !(stand(v) === 'bereit' && v.plan.datum > heute())).sort((a, b) => a.plan.datum.localeCompare(b.plan.datum)).map(postZeile);
   if (offeneBelege().length) l.push(wegZeile({ ziel: '#/buchungen', t: `${mehrzahl(offeneBelege().length, 'Rechnung', 'Rechnungen')} zuordnen`, u: 'Finanzen' }));
   if (letzte && abstand(letzte) < -40) l.push(wegZeile({ ziel: '#/buchungen', t: 'Ausgaben nachtragen', u: `Seit dem ${fmtVoll(letzte)} fehlt alles` }));
   if (igProblem()) l.push(wegZeile({ akt: 'igEin', t: 'Instagram neu verbinden', u: igProblem() }));
   if (checkFaellig()) l.push(wegZeile({ ziel: '#/check', t: `${mLang(checkFaellig()).split(' ')[0]} abschließen`, u: 'Monatscheck, etwa 10 Minuten' }));
-  for (const v of fokus()) { const x = offen.find(y => y.v === v.id && !y.d); if (x) l.push(aufZeile(x)); }
-  return l;
+  return l.join('');
 }
 const ergebnisJahr = j => cent(buchungen().filter(x => x.d.startsWith(j)).reduce((a, x) => a + (x.art === 'ein' ? 1 : -1) * wert(x), 0));
 const schnittText = () => { const b = beutelSchnitt(); return Number.isInteger(b) ? String(b) : komma(b); };
@@ -111,12 +124,12 @@ SEITEN.uebersicht = {
   rechts: () => `<a class="rund nur-schmal" href="#/einstellungen" aria-label="Einstellungen">${icon('einstellungen')}</a>`,
   render() {
     if (feierabend()) return feierSeite();
-    const l = naechste(), z = navDa('ziele') && naechstesZiel(), b = z ? beutelSchnitt() : 0, w = checkFokus();
-    const abends = new Date().getHours() >= 17, woche = `${balWoche()}<button class="knopf leise breit ba-f" data-akt="feierAn">Feierabend machen</button>`;   // abends steht der Feierabend oben
-    return `<div class="h2"><div class="h-p">${abends ? woche : ''}${block('Projekte', `<li>${weReihe()}</li>`, '<a class="sh-link" href="#/projekte">Alle</a>')}${abends ? '' : woche}${trHeute()}</div><div class="h-z">${z ? `<a class="held hz" href="#/strategie"><span class="sh-label">Ziel bis Ende ${mLang(z.bis)}</span><strong>${schnittText()} <small>von ${z.beutel} Beuteln im Monat</small></strong><span class="sh-spur"><i style="width:${Math.min(100, b / z.beutel * 100)}%"></i></span>${w ? `<p>${esc(w)}</p>` : ''}</a>` : ''}
-      ${block('Als Nächstes', l.slice(0, 5).join('') || '<li class="r-leer">Nichts offen. Schön.</li>', '<a class="sh-link" href="#/planung">Planung</a>')}
-      ${schnellFeld()}</div>
-      <div class="h-s">${block('Stand', hLage())}</div></div>`;
+    const z = navDa('ziele') && naechstesZiel(), l = prioListe();
+    /* Reihenfolge nach Jamies Wunsch: Projekte, Prioliste, Training. Alles andere kommt danach. */
+    return `<div class="h2"><div class="h-z">${block('Projekte', `<li>${weReihe()}</li>`, '<a class="sh-link" href="#/projekte">Alle</a>')}
+      <section class="bl"><div class="bl-k"><h2>Prioliste</h2><a class="sh-link" href="#/planung">Alle Aufgaben</a></div><ul class="rl" data-zieh="prio">${l.map(prioZeile).join('') || '<li class="r-leer">Nichts offen. Schön.</li>'}</ul>${schnellFeld()}</section></div>
+      <div class="h-p">${trHeute()}${balWoche()}<button class="knopf leise breit ba-f" data-akt="feierAn">Feierabend machen</button></div>
+      <div class="h-s">${block('Erinnerungen', erinnerungen())}${block('Stand', (z ? wegZeile({ ziel: '#/strategie', t: `Ziel bis Ende ${mLang(z.bis)}`, u: checkFokus() || '', w: `${schnittText()} von ${z.beutel} Beuteln` }) : '') + hLage())}</div></div>`;
   },
   nach: () => { if (feierabend()) return; prHolen(); buHolen(); poHolen(); },
 };

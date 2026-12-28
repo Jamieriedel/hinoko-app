@@ -60,7 +60,7 @@ SEITEN.zahlen = {
   rechts: () => `<select class="chip" data-wechsel="shopSpanne" aria-label="Zeitraum">${[[3, '3 Monate'], [12, '12 Monate'], [0, 'Seit Start']].map(([n, t]) => `<option value="${n}" ${SH.spanne === n ? 'selected' : ''}>${t}</option>`).join('')}</select>`,
   render() {
     const alle = shopMonate(), sp = S.shop, max = Math.max(...sp.produkte.map(p => p.umsatz), 1), qg = sp.quellen.reduce((s, q) => s + q.besuche, 0);
-    const feld = (m, f, t, s) => `<td><input type="number" min="0" step="${s}" data-wechsel="shopWert" data-m="${m.m}" data-feld="${f}" value="${m[f] ?? ''}" aria-label="${t} ${mLang(m.m)}"></td>`;
+    const feld = (m, f, t, s) => `<td><input type="number" inputmode="decimal" min="0" step="${s}" data-wechsel="shopWert" data-m="${m.m}" data-feld="${f}" value="${m[f] ?? ''}" aria-label="${t} ${mLang(m.m)}"></td>`;
     const namen = [...new Set([...sp.produkte, ...sp.lager].map(x => x.name))];
     const zeilen = namen.map(n => ({ n, p: sp.produkte.find(x => x.name === n), l: sp.lager.find(x => x.name === n) }));
     return `<div class="sh"><div class="sh-oben" id="shopOben">${shopOben()}</div>
@@ -71,7 +71,7 @@ SEITEN.zahlen = {
         <section class="sh-karte"><h2>Woher Besuche kommen</h2><ul class="sh-quellen">${sp.quellen.map(q => `<li><span>${esc(q.name)}</span><b>${proz(q.besuche, qg) || '< 1'} %</b><div class="sh-spur"><i style="width:${q.besuche / qg * 100}%"></i></div></li>`).join('')}</ul>
           <p class="sh-neben">Besuche aus der Instagram-App stehen teils unter „Direkt“.</p></section></div>
       <details class="sh-karte sh-daten" id="shDaten"><summary>Werte und Ziel bearbeiten<span>Shopify-Stand ${new Intl.DateTimeFormat('de-DE').format(tag(sp.stand))}</span></summary>
-        <label class="reihe">Monatsziel Nettoumsatz in Euro <input type="number" id="shZiel" min="0" step="1" data-wechsel="shopZiel" value="${eigeneShop().ziel ?? ''}" placeholder="noch keins"></label>
+        <label class="reihe">Monatsziel Nettoumsatz in Euro <input type="number" inputmode="decimal" id="shZiel" min="0" step="1" data-wechsel="shopZiel" value="${eigeneShop().ziel ?? ''}" placeholder="noch keins"></label>
         <p class="sh-neben">Umsatz nach Rabatten und Retouren. „Mit Versand“ und „Beutel“ speisen Finanzen und Ziele. „Beiträge“ zählt nur, was in dieser App als gepostet markiert ist.</p>
         <div style="overflow-x:auto"><table class="sh-tab ein"><thead><tr><th>Monat</th><th>Umsatz €</th><th>mit Versand €</th><th>Bestellungen</th><th>Beutel</th><th>Besuche</th><th>Beiträge</th></tr></thead><tbody>
         ${[...alle].reverse().map(m => `<tr><td>${mLang(m.m)}</td>${feld(m, 'umsatz', 'Nettoumsatz', '0.01')}${feld(m, 'brutto', 'Umsatz mit Versand', '0.01')}${feld(m, 'bestellungen', 'Bestellungen', '1')}${feld(m, 'beutel', 'Verkaufte Beutel', '1')}${feld(m, 'besuche', 'Besuche', '1')}<td>${m.beitraege}</td></tr>`).join('')}</tbody></table></div></details></div>`;

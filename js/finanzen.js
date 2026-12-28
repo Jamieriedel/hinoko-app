@@ -83,7 +83,7 @@ SEITEN.ziele = {
     const gruppen = [...new Set(ziListe().map(z => z.bis))].sort(), ganz = x => Number.isInteger(x) ? String(x) : komma(x);
     const zeile = z => { const ja = z.soll === 1, fertig = (z.ist || 0) >= z.soll;
       return `<li class="${fertig ? 'fertig' : ''}">${ja ? `<label class="sh-haken"><input type="checkbox" data-wechsel="ziHaken" data-id="${z.id}" ${fertig ? 'checked' : ''}><span>${esc(z.t)}</span></label>`
-        : `<span>${esc(z.t)}</span><label class="sh-ist"><input type="number" min="0" step="1" data-wechsel="ziIst" data-id="${z.id}" value="${z.ist ?? ''}" placeholder="?" aria-label="Aktueller Stand: ${esc(z.t)}"> von ${fmtZahl(z.soll)}</label>`}
+        : `<span>${esc(z.t)}</span><label class="sh-ist"><input type="number" inputmode="numeric" min="0" step="1" data-wechsel="ziIst" data-id="${z.id}" value="${z.ist ?? ''}" placeholder="?" aria-label="Aktueller Stand: ${esc(z.t)}"> von ${fmtZahl(z.soll)}</label>`}
         <button class="sh-x" data-akt="ziWeg" data-id="${z.id}" aria-label="${esc(z.t)} entfernen" title="Entfernen">×</button>${ja ? '' : `<div class="sh-spur"><i style="width:${Math.min(100, (z.ist || 0) / z.soll * 100)}%"></i></div>`}</li>`; };
     return `<div class="sh"><section class="sh-held"><div class="sh-kopf"><div><span class="sh-label">Nächstes Ziel bis Ende ${mLang(n.bis)}</span><strong>${n.beutel} Beutel im Monat</strong><span class="sh-neben">Aktuell ${ganz(schnitt)} im Schnitt der letzten drei Monate</span></div></div>
         <div class="sh-spur gross"><i style="width:${p}%"></i></div><div class="sh-chart" id="ziChart"></div></section>

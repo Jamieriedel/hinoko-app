@@ -318,3 +318,9 @@ dialog .ende{justify-content:flex-end;margin-top:26px}
 .gd-l{margin:4px 0 14px}.gd-k{margin-bottom:6px}.gd-k>*{flex:1 1 0;padding:0 8px;white-space:nowrap}.gd .bu-b{flex:none}
 @media (max-width:400px){.gd-s>div{padding:12px 11px}.gd-s b{font-size:16px}}
 .ab-e{margin:10px 0 16px}
+
+/* Sortieren am Griff */
+.griff{flex:none;display:grid;place-items:center;width:44px;height:48px;margin-right:-12px;color:var(--leise);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.griff svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;pointer-events:none}
+.zieht{position:relative;z-index:3;background:#2b1c11;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 6px #2b1c11}.zieht .griff{cursor:grabbing;color:var(--creme)}
+#dlg h2:focus{outline:0}
+.rl[data-zieh=prio]+.neu{margin-top:10px}.kr-h+.rl{margin-top:8px}#ueF>.ruhig{margin-top:14px}
