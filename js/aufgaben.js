@@ -106,7 +106,7 @@ function hLage() {
 SEITEN.uebersicht = {
   eng: true, kurz: 'Heute',
   get titel() { return `${gruss()}${MARKE.vorname ? ', ' + MARKE.vorname : ''}`; },
-  unter: () => fmtLang.format(new Date()),
+  unter: () => `<span class="nur-schmal">Agentenzentrale · </span>${fmtLang.format(new Date())}`,
   rechts: () => `<a class="rund nur-schmal" href="#/einstellungen" aria-label="Einstellungen">${icon('einstellungen')}</a>`,
   render() {
     const l = naechste(), z = navDa('ziele') && naechstesZiel(), b = z ? beutelSchnitt() : 0, w = checkFokus();

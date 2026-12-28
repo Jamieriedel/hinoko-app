@@ -49,7 +49,7 @@ function render() {
   renderNav();
   const s = SEITEN[S.seite];
   document.body.classList.toggle('kraft', kraftSeite(S.seite)); document.body.classList.toggle('kraft-lauf', S.seite === 'einheit');
-  document.title = `${s.kurz || s.titel} · hinoko`;
+  document.title = `${s.kurz || s.titel} · Agentenzentrale`;
   $('#inhalt').className = s.eng ? 'eng' : '';
   $('#inhalt').innerHTML = kopf(s) + startHinweis() + s.render();
   s.nach?.();

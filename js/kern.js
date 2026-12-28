@@ -155,7 +155,6 @@ async function neuLaden() {
   if (MARKE.akzent) wurzel.setProperty('--funke', MARKE.akzent);
   MARKE.saison = (MARKE.saisons || []).find(s => s.monate.includes(new Date().getMonth() + 1));
   if (MARKE.saison) wurzel.setProperty('--saison', MARKE.saison.farbe);
-  $('#markeSlogan').textContent = MARKE.slogan || '';
   S.shop = j.shop || null;
   S.finanzen = { ...FINANZ_LEER, ...(j.finanzen || {}) };
   S.strategie = j.strategie || null;

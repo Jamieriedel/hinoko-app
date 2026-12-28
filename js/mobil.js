@@ -62,7 +62,7 @@ const SCHLUESSEL = 'https://github.com/settings/personal-access-tokens/new?name=
 AKT.abEin = async () => {
   const neu = !AB.cfg, einf = !!navigator.clipboard?.readText;
   const ok = await dialog(`<form method="dialog" autocomplete="off"><h2>${neu ? 'Dieses Gerät verbinden' : 'Neuer Schlüssel'}</h2>
-    ${neu ? `<p><b>Läuft hinoko schon auf einem anderen Gerät?</b> Dort: Einstellungen, <b>Weiteres Gerät verbinden</b>, Schlüssel kopieren. Dann hier einsetzen.</p>` : ''}
+    ${neu ? `<p><b>Läuft die Zentrale schon auf einem anderen Gerät?</b> Dort: Einstellungen, <b>Weiteres Gerät verbinden</b>, Schlüssel kopieren. Dann hier einsetzen.</p>` : ''}
     <label class="m-feld">Zugangsschlüssel<input type="password" id="aT" placeholder="github_pat_…" autocomplete="off" required></label>
     ${einf ? '<div class="reihe ab-e"><button type="button" class="knopf leise" data-akt="abEinsetzen">Einsetzen</button></div>' : ''}
     <details class="klapp" ${neu ? '' : 'open'}><summary>Ich brauche einen neuen Schlüssel</summary><ol class="m-schritte">
@@ -84,7 +84,7 @@ AKT.abEinsetzen = async () => { try { const t = (await navigator.clipboard.readT
 /* Zweites Gerät: Der Schlüssel wandert über Apples gemeinsame Zwischenablage, nie über einen Link oder ins Netz */
 AKT.abTeilen = () => dialog(`<form method="dialog"><h2>Weiteres Gerät verbinden</h2><ol class="m-schritte">
     <li><button type="button" class="knopf" data-akt="abKopier">Schlüssel kopieren</button></li>
-    <li>Am anderen Gerät hinoko öffnen und auf <b>Abgleich einrichten</b> gehen.</li><li><b>Einsetzen</b>, dann <b>Verbinden</b>.</li></ol>
+    <li>Am anderen Gerät die Zentrale öffnen und auf <b>Abgleich einrichten</b> gehen.</li><li><b>Einsetzen</b>, dann <b>Verbinden</b>.</li></ol>
     <p class="ruhig">iPhone und Mac teilen sich die Zwischenablage, wenn beide mit demselben Apple-Account angemeldet, in der Nähe und WLAN und Bluetooth an sind. Mach es gleich, nach kurzer Zeit verfällt sie. Schick den Schlüssel nicht per Nachricht.</p><div class="reihe ende"><button class="knopf leise" value="">Schließen</button></div></form>`);
 AKT.abKopier = async z => { try { await navigator.clipboard.writeText(AB.cfg.token); z.textContent = 'Kopiert'; toast('Jetzt am anderen Gerät einsetzen.'); } catch { toast('Kopieren hat nicht geklappt.'); } };
 AKT.abJetzt = async () => { await allesGespeichert(); await gleicheAb(true); toast(AB.zustand === 'gut' ? 'Alles abgeglichen.' : AB.text); };
@@ -124,9 +124,9 @@ async function planErsetzen(plan) {
 EIN.sichImport = async z => {
   const f = z.files[0]; z.value = ''; if (!f) return;
   try {
-    let d; try { d = JSON.parse(await f.text()); } catch { throw new Error('Das ist keine Sicherung der Postzentrale.'); }
+    let d; try { d = JSON.parse(await f.text()); } catch { throw new Error('Das ist keine Sicherung der Agentenzentrale.'); }
     if (d.videos && d.einstellungen) d = { art: 'hinoko-postzentrale', plan: d };          // plan.json aus der früheren Mac-Version
-    if (d.art !== 'hinoko-postzentrale' || !(d.plan || d.shop || d.finanzen || d.strategie)) throw new Error('Das ist keine Sicherung der Postzentrale.');
+    if (d.art !== 'hinoko-postzentrale' || !(d.plan || d.shop || d.finanzen || d.strategie)) throw new Error('Das ist keine Sicherung der Agentenzentrale.');
     if (d.plan && !await frage('Sicherung einspielen?', `${mehrzahl(Object.keys(d.plan.frei || {}).length, 'Beitrag', 'Beiträge')} und deine Eingaben ersetzen den jetzigen Stand${AB.cfg ? ' auf allen Geräten' : ''}. Vorher wird er gesichert.`, 'Einspielen', '')) return;
     if (d.shop?.monate) await kvSchreib('shop', d.shop); if (d.finanzen?.ausgaben) await kvSchreib('finanzen', d.finanzen); if (d.strategie?.vorhaben) await kvSchreib('strategie', d.strategie);
     if (d.plan) await planErsetzen(d.plan); else { await neuLaden(); render(); }

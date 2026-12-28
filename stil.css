@@ -38,7 +38,7 @@ label.knopf>input[type=file]{left:50%;min-height:0;padding:0;border:0;overflow:h
 .seite{position:sticky;top:0;height:100dvh;overflow:auto;padding:24px 16px 20px 20px;display:flex;flex-direction:column;gap:20px}
 .marke{display:flex;align-items:center;gap:12px;text-decoration:none}
 .marke img{border-radius:50%}
-.marke b{display:block;font:500 21px/1.1 "Playfair Display",serif}.marke small{font-size:12.5px;color:var(--leise)}
+.marke b{display:block;font:500 18.5px/1.15 "Playfair Display",serif}.marke small{font-size:12.5px;color:var(--leise)}
 #nav{display:flex;flex-direction:column;gap:2px}
 #nav a{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px;border-radius:14px;color:var(--grau);text-decoration:none;font-weight:500}
 #nav a:hover{background:var(--karte);color:var(--weiss)}
@@ -257,7 +257,7 @@ dialog .ende{justify-content:flex-end;margin-top:26px}
   .z{grid-template-columns:52px minmax(0,1fr) 150px 170px}.ed-koerper{grid-template-columns:240px minmax(0,1fr) 290px;gap:22px}}
 @media (hover:none){.tag-plus{opacity:.7}}
 @media (max-width:860px){
-  .nur-schmal{display:block}.rund.nur-schmal{display:inline-flex}.nur-breit{display:none!important}
+  .nur-schmal{display:block}span.nur-schmal{display:inline}.rund.nur-schmal{display:inline-flex}.nur-breit{display:none!important}
   h1{font-size:34px}
   .huelle{display:block}.seite{display:none}
   main{padding:calc(18px + var(--oben)) calc(16px + var(--rechts)) calc(112px + var(--unten)) calc(16px + var(--links))}
