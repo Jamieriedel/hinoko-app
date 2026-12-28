@@ -48,12 +48,12 @@ function kopf(s) {
 function render() {
   renderNav();
   const s = SEITEN[S.seite];
-  document.body.classList.toggle('kraft', kraftSeite(S.seite)); document.body.classList.toggle('kraft-lauf', S.seite === 'einheit');
+  document.body.classList.toggle('kraft', kraftSeite(S.seite)); document.body.classList.toggle('kraft-lauf', S.seite === 'einheit'); document.body.classList.toggle('feier', feierabend());
   document.title = `${s.kurz || s.titel} · Agentenzentrale`;
   $('#inhalt').className = s.eng ? 'eng' : '';
   $('#inhalt').innerHTML = kopf(s) + startHinweis() + s.render();
   s.nach?.();
-  const n = ueberfaellig();
+  const n = feierabend() ? 0 : ueberfaellig();
   try { (n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.())?.catch(() => {}); } catch { /* nicht unterstützt */ }
 }
 

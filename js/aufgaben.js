@@ -53,6 +53,7 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   const z = $('input', f), t = z.value.trim(); if (!t) { z.focus(); return; }
   stSetz('aufgaben', { id: neueId(), ...leseTermin(t), ...(f.dataset.v ? { v: f.dataset.v } : {}) }); z.value = '';
+  if (feierabend()) return stSpeichern('Notiert. Morgen ist es da.');
   stSpeichern(); $('form.neu input')?.focus({ preventScroll: true });
 });
 AKT.aufAb = z => {
@@ -105,17 +106,19 @@ function hLage() {
 }
 SEITEN.uebersicht = {
   eng: true, kurz: 'Heute',
-  get titel() { return `${gruss()}${MARKE.vorname ? ', ' + MARKE.vorname : ''}`; },
+  get titel() { return `${feierabend() ? 'Feierabend' : gruss()}${MARKE.vorname ? ', ' + MARKE.vorname : ''}`; },
   unter: () => `<span class="nur-schmal">Agentenzentrale · </span>${fmtLang.format(new Date())}`,
   rechts: () => `<a class="rund nur-schmal" href="#/einstellungen" aria-label="Einstellungen">${icon('einstellungen')}</a>`,
   render() {
+    if (feierabend()) return feierSeite();
     const l = naechste(), z = navDa('ziele') && naechstesZiel(), b = z ? beutelSchnitt() : 0, w = checkFokus();
-    return `<div class="h2"><div class="h-p">${block('Projekte', `<li>${weReihe()}</li>`, '<a class="sh-link" href="#/projekte">Alle</a>')}${trHeute()}</div><div class="h-z">${z ? `<a class="held hz" href="#/strategie"><span class="sh-label">Ziel bis Ende ${mLang(z.bis)}</span><strong>${schnittText()} <small>von ${z.beutel} Beuteln im Monat</small></strong><span class="sh-spur"><i style="width:${Math.min(100, b / z.beutel * 100)}%"></i></span>${w ? `<p>${esc(w)}</p>` : ''}</a>` : ''}
+    const abends = new Date().getHours() >= 17, woche = `${balWoche()}<button class="knopf leise breit ba-f" data-akt="feierAn">Feierabend machen</button>`;   // abends steht der Feierabend oben
+    return `<div class="h2"><div class="h-p">${abends ? woche : ''}${block('Projekte', `<li>${weReihe()}</li>`, '<a class="sh-link" href="#/projekte">Alle</a>')}${abends ? '' : woche}${trHeute()}</div><div class="h-z">${z ? `<a class="held hz" href="#/strategie"><span class="sh-label">Ziel bis Ende ${mLang(z.bis)}</span><strong>${schnittText()} <small>von ${z.beutel} Beuteln im Monat</small></strong><span class="sh-spur"><i style="width:${Math.min(100, b / z.beutel * 100)}%"></i></span>${w ? `<p>${esc(w)}</p>` : ''}</a>` : ''}
       ${block('Als Nächstes', l.slice(0, 5).join('') || '<li class="r-leer">Nichts offen. Schön.</li>', '<a class="sh-link" href="#/planung">Planung</a>')}
       ${schnellFeld()}</div>
       <div class="h-s">${block('Stand', hLage())}</div></div>`;
   },
-  nach: () => { prHolen(); buHolen(); poHolen(); },
+  nach: () => { if (feierabend()) return; prHolen(); buHolen(); poHolen(); },
 };
 
 /* ================= Planung ================= */

@@ -13,6 +13,7 @@ Vier Hauptseiten: Heute, Planung, Finanzen, Strategie. Alles andere liegt eine E
 - `js/projekte.js`: Projekte neben hinoko, mit Aufgaben, Finanzen und den letzten Änderungen von GitHub. Buchungen eines Projekts tragen `pj`, `buchungen()` liefert nur hinoko, `alleBuchungen()` alles. Startwerte unter `projekte` in `strategie.json`.
 - `js/welt.js`: die Projektreihe auf der Startseite, Licht hat, wer arbeitet. `js/zentrale.js`: was gerade passiert. Wer arbeitet, liest die App aus den Aktivitäten auf GitHub. `js/figuren.js`: die Logos als Figuren. `js/post.js`: Aufträge an Claude als Issues im privaten Repository, Antworten als Kommentare.
 - `js/training.js`, `training.css`: Training mit Plänen, Mitschreiben Satz für Satz, Trainer (`trCoach`, Regeln stehen dort) und Analyse. Pläne und Einheiten liegen in `einstellungen.training`, das laufende Training nur auf dem Gerät.
+- `js/balance.js`, `balance.css`: Wochenblick über vier Bereiche und der Feierabend, der bis fünf Uhr morgens alles Berufliche ausblendet.
 - `js/seiten.js`: Rahmen, Beiträge, Kalender, Profil. `js/editor.js`: ein Beitrag und das Posten. `js/mehr.js`: Instagram-Zahlen, Tabelle, Diagramme.
 - `js/zahlen.js`, `js/finanzen.js`: Shop, Finanzübersicht, Ziele. `js/buchung.js`: Buchungen und Rechnungen. `js/plan.js`: Finanzplan. `js/euer.js`: EÜR als PDF und Mappe.
 - `js/pdflesen.js` liest Betrag, Datum und Absender aus PDF-Rechnungen, auf dem Gerät, mit pdf.js von Mozilla (`pdf/`, Apache-2.0).

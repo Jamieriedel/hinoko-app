@@ -181,7 +181,7 @@ const GEFUEHL = [['l', 'Locker'], ['p', 'Passt'], ['s', 'Am Limit']];
 
 function trHeute() {
   const e = trNaechste(), l = trLogs()[0];
-  const [t, u] = TR.lauf ? [TR.lauf.t, 'Läuft gerade'] : e ? [e.t, l ? seitText(l.d, 'Letztes Training ') : 'Deine erste Einheit'] : ['Dein erster Plan', 'Such dir eine Vorlage aus oder bau selbst'];
+  const [t, u] = TR.lauf ? [TR.lauf.t, 'Läuft gerade'] : e ? [e.t, inWoche(0) >= trZiel() ? 'Wochenziel geschafft, ein Ruhetag passt auch' : l ? seitText(l.d, 'Letztes Training ') : 'Deine erste Einheit'] : ['Dein erster Plan', 'Such dir eine Vorlage aus oder bau selbst'];
   return `<section class="bl"><div class="bl-k"><h2>Training</h2>${e || l ? '<a class="sh-link" href="#/training">Alles</a>' : ''}</div><div class="kr-h">${trFigur(58)}<a class="kr-h-t" href="#/${TR.lauf ? 'einheit' : 'training'}"><b>${esc(t)}</b><small>${esc(u)}</small></a>${TR.lauf || e ? `<button class="knopf klein kr-k" data-akt="trLos">${TR.lauf ? 'Weiter' : 'Start'}</button>` : '<a class="knopf klein kr-k" href="#/training">Ansehen</a>'}</div></section>`;
 }
 
@@ -507,8 +507,6 @@ function saetzeJeMuskel(ab) {
 }
 const wochenStart = n => iso(plusTage(montag(new Date()), -7 * n));
 const inWoche = n => { const a = wochenStart(n), z = iso(plusTage(tag(a), 6)); return trLogs().filter(l => l.d >= a && l.d <= z).length; };
-/* Wochen in Folge mit erreichtem Ziel. Die laufende Woche zählt erst, wenn sie geschafft ist. */
-function trSerie() { let n = inWoche(0) >= trZiel() ? 1 : 0, i = 1; while (i < 520 && inWoche(i) >= trZiel()) { n++; i++; } return n; }
 const inWochen = t => t < 14 ? mehrzahl(t, 'Tag', 'Tagen') : `${Math.round(t / 7)} Wochen`;
 /* Was der Trainer aus den Zahlen liest, das Wichtigste zuerst */
 function trErkenntnisse(tage = 84) {
@@ -536,7 +534,7 @@ SEITEN.tranalyse = {
     const fz = x => wegZeile({ ziel: '#/uebung/' + x.u, t: ueVon(x.u).t, u: x.mitKg ? `Maximum geschätzt ${kgText(Math.round(x.a))} auf ${kgText(Math.round(x.z))} kg` : `${kgText(x.a)} auf ${kgText(x.z)} ${ueVon(x.u).a === 's' ? 'Sekunden' : 'Wiederholungen'}`, w: `${x.p > 0 ? '+' : x.p < 0 ? '−' : ''}${Math.round(Math.abs(x.p))} %` });
     return `<div class="wahl" role="group" aria-label="Zeitraum">${[[28, '4 Wochen'], [84, '12 Wochen'], [365, '1 Jahr']].map(([k, n]) => `<button class="${t === k ? 'an' : ''}" aria-pressed="${t === k}" data-akt="trTage" data-n="${k}">${n}</button>`).join('')}</div>
       <div class="h2"><div class="h-z"><section class="held hz kr-held"><div><span class="sh-label">Dein Trainer sagt</span><h2>${esc(e[0])}</h2>${e.slice(1).map(x => `<p>${esc(x)}</p>`).join('')}</div>${trFigur(84)}</section>
-      <div class="gd-s kr-g"><div><small>Einheiten</small><b>${l.length}</b></div><div><small>Volumen</small><b>${volText(l.reduce((a, x) => a + volumen(x), 0))}</b></div><div><small>Serie</small><b class="${trSerie() ? 'gut' : ''}">${mehrzahl(trSerie(), 'Woche', 'Wochen')}</b></div></div>
+      <div class="gd-s kr-g"><div><small>Einheiten</small><b>${l.length}</b></div><div><small>Volumen</small><b>${volText(l.reduce((a, x) => a + volumen(x), 0))}</b></div><div><small>Pro Woche</small><b>${l.length ? kgText(Math.round(l.length / Math.max(1, (1 - abstand(l.at(-1).d)) / 7) * 10) / 10) : 0}</b></div></div>
       ${f.length ? block('Fortschritt je Übung', f.slice(0, TR.fMehr ? 99 : 6).map(fz).join(''), f.length > 6 && !TR.fMehr ? `<button class="sh-link" data-akt="trFMehr">Alle ${f.length}</button>` : '') : ''}</div>
       <div class="h-p"><section class="bl"><div class="bl-k"><h2>Trainingstage, 12 Wochen</h2></div>${trKalender()}
         <details class="klapp"><summary>Ziel: ${trZiel()} pro Woche</summary><div class="chipwahl">${[1, 2, 3, 4, 5, 6].map(n => `<label><input type="radio" name="trZ" value="${n}" data-wechsel="trWoZiel" ${n === trZiel() ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div></details></section>

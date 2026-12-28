@@ -210,6 +210,7 @@ const navDa = k => k === 'zahlen' ? !!S.shop : k === 'ziele' ? !!(S.shop && S.fi
 const ALT = { zentrale: 'uebersicht', konten: 'auswertung', import: 'einstellungen' };   // frühere Adressen
 function route() {
   let [, seite, param] = location.hash.split('/');
+  if (!feierErlaubt(seite)) seite = 'uebersicht';
   if (seite === 'beitrag' && S.videos.some(v => v.id === param)) { if (S.offen !== param) oeffne(param, true); return; }
   if (S.offen) schliesse(true);
   seite = ALT[seite] || seite;

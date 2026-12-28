@@ -1,0 +1,13 @@
+/* Wochenblick */
+.ba-g{display:grid;grid-template-columns:minmax(74px,auto) repeat(7,minmax(0,1fr));gap:2px 4px;align-items:center;max-width:520px}
+.ba-g b{font-weight:500;font-size:15.5px;padding-right:6px;overflow:hidden;text-overflow:ellipsis}.ba-t{font-size:13px;color:var(--leise);text-align:center}.ba-t.jetzt{color:var(--creme);font-weight:600}
+.ba-g button,.ba-g i{display:grid;place-items:center;height:44px;width:100%;padding:0}.ba-g button::before,.ba-g i::before{content:"";width:24px;height:24px;border-radius:50%;background:var(--karte);box-shadow:inset 0 0 0 1.5px rgba(255,255,249,.16);transition:background .15s,transform .15s}
+.ba-g button[aria-pressed=true]::before{background:var(--f);box-shadow:none}.ba-g button:active::before{transform:scale(.86)}.ba-g i{opacity:.35}
+.ba-h{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 8px 10px 18px;border-radius:20px;background:var(--karte)}.ba-h p{flex:1;font-size:15px;line-height:1.4;margin:0}.ba-h button{min-height:44px;padding:0 14px;border-radius:99px;font-weight:600}
+.ba-c{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}.ba-c button{min-height:54px;border-radius:18px;background:var(--karte);font-weight:600;text-align:center}.ba-c button[aria-pressed=true]{background:var(--f);color:var(--tief)}
+/* Feierabend: Navigation weg, warmes Licht statt Funke */
+body.feier{--funke:#EBD3A6;--gelb:#EBD3A6;--hellgelb:#EBD3A6;--saison:#6B5A3C}
+body.feier .leiste,body.feier #nav,body.feier .seite>.knopf{display:none}
+@media (prefers-reduced-motion:reduce){.ba-g button::before{transition:none}}
+.ba-f{margin:-14px 0 34px}
+.ba-n{box-sizing:content-box;padding:10px;border-radius:24px;background:var(--tief)}
